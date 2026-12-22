@@ -11,7 +11,7 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f3f8fb,#0c1620);--card:light-dark(#ffffff,#13212e);--ink:light-dark(#0f2233,#e7f0f7);
---mute:light-dark(#4e6375,#9db2c3);--line:light-dark(#d9e6ef,#24384a);--red:light-dark(#0a7ea4,#2bb3dc);--redink:light-dark(#066283,#6fd0ef);
+--mute:light-dark(#4e6375,#9db2c3);--line:light-dark(#d9e6ef,#24384a);--red:light-dark(#0a7ea4,#2bb3dc);--redink:light-dark(#066283,#6fd0ef);--onred:light-dark(#fff,#04202b);
 --soft:light-dark(#e2f3f9,#0f3244);--ok:light-dark(#0f7d57,#4fd39b);--okbg:light-dark(#e0f5ec,#123024);--warn:light-dark(#8a5a00,#f2c14e);--shade:light-dark(#eaf2f7,#1a2a39);
 --danger:light-dark(#c2410c,#ff8a5c);--sea2:#14b8c4}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -56,7 +56,7 @@ section[data-view]{display:none}section[data-view].on{display:block}
 .sb{justify-content:space-between}
 .mute{color:var(--mute)}.small{font-size:14px}
 .tag{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--redink);font-size:13px;font-weight:600}
-.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:var(--red);color:#fff;font-weight:600;text-decoration:none;display:inline-grid;place-items:center}
+.btn{min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:var(--red);color:var(--onred);font-weight:600;text-decoration:none;display:inline-grid;place-items:center}
 .btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .btn:disabled{opacity:.5;cursor:default}
 label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
@@ -65,8 +65,15 @@ textarea{min-height:64px;resize:vertical}
 .form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-height:44px;min-width:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:600}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-input[type=range]{width:100%;accent-color:var(--red);min-height:44px}
+.seg button[aria-pressed=true]{background:var(--red);color:var(--onred);border-color:var(--red)}
+input[type=range]{width:100%;accent-color:var(--red);min-height:44px;-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--red) var(--pct,50%),var(--line) var(--pct,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;border:3px solid var(--red);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--red)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--red)}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
+.form>*,.fld,.row>*{min-width:0}
 .fld{margin-top:14px}
 .warn{color:var(--warn);font-size:14px;margin:6px 0 0}
 /* phase */
@@ -1219,7 +1226,7 @@ function segBtns(el,opts,val,multi){el.innerHTML=opts.map(o=>`<button type="butt
 function fillForm(){
  $('pH').value=P.h;$('pW').value=P.w;$('pA').value=P.a;$('pS').value=P.s;$('pJob').value=P.job;
  segBtns($('pGoal'),GOALS,P.goal);segBtns($('pLvl'),LVLS,P.lvl);segBtns($('pDays'),ORDER.map(d=>[d,DOW[d]]),P.days,true);
- $('pMin').value=P.min;$('pTime').value=P.time;$('pStart').value=P.start;$('pPhase').value=P.phase;
+ $('pMin').value=P.min;rngPct($('pMin'));$('pTime').value=P.time;$('pStart').value=P.start;$('pPhase').value=P.phase;
  $('pMeals').value=String(P.meals);$('pWake').value=P.wake;$('pSleep').value=P.sleep;labels();
 }
 function labels(){$('pDaysN').textContent='('+P.days.length+' buổi/tuần)';$('pMinV').textContent=P.min}
@@ -1235,7 +1242,8 @@ for(const [id,k] of [['pH','h'],['pW','w'],['pA','a']])$(id).addEventListener('i
 for(const [id,k] of [['pS','s'],['pJob','job'],['pPhase','phase']])$(id).addEventListener('change',e=>{P[k]=e.target.value;changed()});
 $('pMeals').addEventListener('change',e=>{P.meals=+e.target.value;changed()});
 for(const [id,k] of [['pTime','time'],['pWake','wake'],['pSleep','sleep'],['pStart','start']])$(id).addEventListener('change',e=>{if(e.target.value){P[k]=e.target.value;changed()}});
-$('pMin').addEventListener('input',e=>{P.min=+e.target.value;changed()});
+$('pMin').addEventListener('input',e=>{P.min=+e.target.value;rngPct(e.target);changed()});
+function rngPct(el){const a=+el.min||0,b=+el.max||100;el.style.setProperty('--pct',((+el.value-a)/(b-a)*100)+'%')}
 $('pGoal').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.goal=b.dataset.v;segBtns($('pGoal'),GOALS,P.goal);changed()});
 $('pLvl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.lvl=b.dataset.v;segBtns($('pLvl'),LVLS,P.lvl);changed()});
 $('pDays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=+b.dataset.v;P.days=P.days.includes(d)?P.days.filter(x=>x!==d):[...P.days,d];b.setAttribute('aria-pressed',P.days.includes(d));changed()});

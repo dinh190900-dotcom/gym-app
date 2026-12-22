@@ -1104,6 +1104,36 @@ const ymd = d => d.toISOString().slice(0, 10);
       t.ok(!bad.length, 'bị che: ' + bad.join(' | ') + ' (main padding-bottom thực tế = ' + (await ev(p, () => getComputedStyle(document.querySelector('main')).paddingBottom)) + ')');
     });
   }
+  // DM: chế độ tối + mô phỏng ô ngày/giờ của iOS (rộng theo nội dung) — lỗi người dùng chụp trên iPhone
+  for (const scheme of ['light', 'dark']) for (const vp of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {
+    await test(`DM-${scheme}-${vp.width}`, `${scheme === 'dark' ? 'Chế độ tối' : 'Chế độ sáng'} ${vp.width}px (+ quy tắc iOS): không phần tử nào tràn khung/màn hình, chữ trên nút đủ tương phản (≥4,5)`, async t => {
+      const p = await page(t, { vp, ls: prof(), scheme }); await open(p);
+      const over = [], low = [];
+      for (const v of ['today', 'plan', 'machines', 'food', 'me', 'profile', 'remind']) {
+        await ev(p, v => { location.hash = '#' + v; }, v); await p.waitForTimeout(150);
+        const r = await ev(p, () => {
+          const sec = document.querySelector('section.on'); const W = document.documentElement.clientWidth;
+          const lum = c => { const m = c.match(/[\d.]+/g).map(Number); const [r, g, b] = m.slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+          const bgOf = e => { while (e) { const c = getComputedStyle(e).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c)) return c; e = e.parentElement; } return 'rgb(255,255,255)'; };
+          const o = [], l = [];
+          for (const e of sec.querySelectorAll('input, select, textarea, button, .btn, .seg, .card > *')) {
+            if (!__E.vis(e)) continue; const b = e.getBoundingClientRect(); const card = e.closest('.card') || sec; const cb = card.getBoundingClientRect();
+            if (b.right > Math.min(W, cb.right) + 1 || b.left < Math.max(0, cb.left) - 1) o.push((e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.type ? '[' + e.type + ']' : '')) + ` ${Math.round(b.left)}–${Math.round(b.right)} > khung ${Math.round(cb.left)}–${Math.round(Math.min(W, cb.right))}`);
+          }
+          for (const e of sec.querySelectorAll('.btn:not(.ghost), .seg button[aria-pressed=true]')) {
+            if (!__E.vis(e) || !e.textContent.trim()) continue; const a = lum(getComputedStyle(e).color), b = lum(bgOf(e)); const cr = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+            if (cr < 4.5) l.push(`"${e.textContent.trim().slice(0, 16)}" ${cr.toFixed(1)}`);
+          }
+          // iOS Safari: ô date/time có appearance mặc định bỏ qua width:100% và tràn khung (ảnh người dùng gửi). Chromium không tái hiện được, nên kiểm tra CSS đã tắt appearance.
+          for (const e of sec.querySelectorAll('input[type=date], input[type=time]')) if (__E.vis(e) && getComputedStyle(e).appearance !== 'none') o.push(`#${e.id || e.type}: appearance=${getComputedStyle(e).appearance} → iOS sẽ tràn khung`);
+          return { o, l };
+        });
+        over.push(...r.o.map(x => v + ': ' + x)); low.push(...r.l.map(x => v + ': ' + x));
+      }
+      t.ok(!over.length, 'tràn khung: ' + [...new Set(over)].slice(0, 6).join(' | '));
+      t.ok(!low.length, 'tương phản thấp: ' + [...new Set(low)].slice(0, 6).join(' | '));
+    });
+  }
   await test('AX7', 'Toast "Hoàn tác" tự ẩn sau 8 giây và ẩn ngay sau khi bấm Hoàn tác', async t => {
     const p = await page(t, { ls: prof() }); await open(p, '#profile');
     await p.click('#gymNone'); await p.waitForTimeout(100);

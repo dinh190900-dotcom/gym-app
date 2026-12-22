@@ -161,7 +161,7 @@ function pageHelpers(seed) {
 /* ---------------- tạo trang ---------------- */
 async function mk(browser, o = {}) {
   const vp = o.vp || { width: 390, height: 844 };
-  const ctx = await browser.newContext({ viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', acceptDownloads: false });
+  const ctx = await browser.newContext({ viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 2, locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', acceptDownloads: false, colorScheme: o.scheme || 'light' });
   await ctx.clock.install({ time: new Date(o.at || T0) });
   if (o.mock) await ctx.addInitScript(installMock, o.mock);
   await ctx.addInitScript(pageHelpers, { ls: o.ls || null, quota: o.quota || null });
