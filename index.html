@@ -312,6 +312,7 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
       <p class="small mute" id="tNext" style="margin:10px 0 0"></p>
       <div class="row" style="margin-top:12px"><a class="btn" href="#food">Ghi bữa ăn</a></div>
     </div>
+    <div class="card" id="tPT" data-test="pt-card" hidden></div>
     <div class="card" id="tMealRem" hidden data-test="meal-reminder"></div>
     <div class="card" id="tGoalCard" data-test="goal-card"><h3>Mục tiêu cân nặng</h3><div id="tGoal"></div></div>
     <details class="card kcard" id="wkCard" data-test="week-review"><summary><span>Tổng kết tuần <span class="mute small" id="wkSub" style="font-weight:500"></span></span></summary><div id="wkBody" style="margin-top:8px"></div></details>
@@ -939,7 +940,9 @@ function weekPlan(k){
  }
  if(n===7)warn.push('Nên có ít nhất 1 ngày nghỉ hoàn toàn mỗi tuần.');
  const out={};for(const d of days)out[d]=session(map[d],ph,ctxFor(d,d===kd?k:''));
- const mk=P.makeup;if(mk&&mk.date===k&&!out[kd]&&mk.from!==k){const sd=pd(mk.from).getDay();const src=weekPlan(mk.from).map[sd];if(src&&src.key!=='CARDIO'){out[kd]={...session(src.key,ph,ctxFor(kd,k)),makeup:mk.from};out[kd].title='Tập bù: '+src.title}}
+ const mk=P.makeup;if(mk&&mk.date===k&&!out[kd]&&mk.from!==k){const sd=pd(mk.from).getDay();const sk0=TR.skip?.[mk.from];const src=sk0?{key:sk0.key,title:sk0.title}:weekPlan(mk.from).map[sd];if(src&&src.key!=='CARDIO'){out[kd]={...session(src.key,ph,ctxFor(kd,k)),makeup:mk.from};out[kd].title='Tập bù: '+src.title}}
+ if(TR.skip?.[k]&&out[kd]&&!TR.done?.[k])delete out[kd];
+ const cy=P.carry;if(cy&&cy.on===k&&out[kd]&&out[kd].key!=='CARDIO'&&!TR.done?.[k]&&out[kd].key!==cy.key&&!TR.sess?.[k]){const src=out[kd];out[kd]={...session(cy.key,ph,ctxFor(kd,k)),carry:src.key};out[kd].title='Ưu tiên bù: '+out[kd].title}
  const snap=TR.sess?.[k];if(snap&&snap.s&&(days.includes(kd)||out[kd]?.makeup))out[kd]={...snap.s,items:snap.s.items.map(it=>it.light||!LOAD[it.id]?it:{...it,kg:TR.loads?.[it.id]??it.kg})};
  return{map:out,warn,ph};
 }
@@ -1055,6 +1058,7 @@ function nextLoad(ex,e,d){
 }
 
 /* ================= VẼ: HÔM NAY & LỊCH TẬP ================= */
+let skipAsk=null;const SKW=[['ban','Bận'],['met','Mệt, ngủ ít'],['om','Ốm'],['dau','Đau, chấn thương'],['khac','Lý do khác']];
 let WIP=null; // buổi đang ghi: {date,key,ex:{id:{kg,reps[],done[],pain}}}
 const rr=r=>r[0]===r[1]?r[0]:r[0]+'–'+r[1];
 let WU=null;
@@ -1136,7 +1140,9 @@ function renderAll(){
  const live=!!(WIP&&WIP.date===tk&&!doneToday);
  if(live&&s)s.items.forEach(it=>{const w=WIP.ex[it.id];if(!w||(!w.st&&!w.done.some(Boolean)&&!w.reps.some(x=>x!=null)&&!w.kgEdit))WIP.ex[it.id]={...newW(it),det:!!w?.det}});
  $('tList').innerHTML=(painNow()?`<li class="wu" data-test="pain-mode"><span><b>Đang tránh bài dùng nhiều ${PAIN[P.pain.area].n}</b> <span class="small mute">đến ${vnD(P.pain.until)}</span><br><button class="link" type="button" id="wPainOff">Hết đau rồi, tập lại bình thường</button></span><span></span></li>`:'')+(pendY?`<li class="wu" data-test="pending-yesterday"><span><b>Buổi tập tối qua chưa lưu</b><br><span class="small mute">Bạn đã tích ${Object.values(WIP.ex).filter(w=>w&&(w.st||w.done?.some(Boolean))).length} bài trước nửa đêm.</span><span class="row" style="margin-top:8px"><button class="btn" type="button" id="wSaveY">Lưu buổi tối qua</button><button class="btn ghost" type="button" id="wDropY">Bỏ</button></span></span><span></span></li>`:'')+(s?exRows(s,live,true):restRows());
- $('tActs').innerHTML=(live&&s&&s.items.some(it=>!WIP.ex[it.id]?.det&&WIP.ex[it.id]?.st!=='skip')?'<button class="btn ghost" id="wStart" type="button">Ghi chi tiết từng hiệp</button>':'')+(s&&!doneToday&&!anyMarked()?`<button class="btn ghost" id="wHome" type="button" data-test="home-toggle">${s.home?'Hôm nay tập ở phòng gym':'Hôm nay tập ở nhà'}</button>`:(s&&!doneToday&&live?`<p class="small mute" style="margin:0">Muốn đổi sang tập ở ${s.home?'phòng gym':'nhà'}? Bấm "Xoá đánh dấu" ở dưới trước, vì bài sẽ đổi.</p>`:''));
+ const skT=TR.skip?.[tk];
+ const skipUI=skipAsk&&s&&!doneToday?(()=>{const nx=[1,2,3].map(i=>addD(tk,i)).find(k=>!weekPlan(k).map[pd(k).getDay()]);return `<div class="note" data-test="skip-day-box" style="width:100%"><b>Hôm nay không tập “${esc(s.title)}”</b><br><span class="small">Vì sao?</span><div class="mini" role="group" aria-label="Lý do">${SKW.map(([k,n])=>`<button type="button" data-skw="${k}" aria-pressed="${skipAsk.why===k}">${n}</button>`).join('')}</div>${skipAsk.why==='om'?'<p class="small" style="margin:6px 0 0">Ốm thì nghỉ hẳn, uống đủ nước, ngủ nhiều. Khỏi hẳn rồi mới tập lại, không cần tập bù.</p>':''}<div class="row" style="margin-top:8px">${nx&&skipAsk.why!=='om'?`<button class="btn" type="button" id="skMove" data-to="${nx}" data-test="skip-move">Dời sang ${esc(DOWF[pd(nx).getDay()].toLowerCase())}</button>`:''}<button class="btn ${nx&&skipAsk.why!=='om'?'ghost':''}" type="button" id="skDrop" data-test="skip-drop">Bỏ buổi này</button><button class="btn ghost" type="button" id="skCancel">Thôi, vẫn tập</button></div>${nx?'':'<p class="small mute" style="margin:6px 0 0">3 ngày tới đều là ngày tập nên không dời được; buổi tiếp theo app tự tính tiếp.</p>'}</div>`})():'';
+ $('tActs').innerHTML=skipUI||(skT&&!s&&!doneToday?`<p class="small" style="margin:0" data-test="skipped">Đã bỏ buổi “${esc(skT.title)}”${skT.to?` · dời sang ${esc(DOWF[pd(skT.to).getDay()].toLowerCase())}`:''}. Mức tạ giữ nguyên cho buổi sau.</p><button class="btn ghost" type="button" id="skUndo">Hoàn tác, hôm nay vẫn tập</button>`:'')+(live&&s&&s.items.some(it=>!WIP.ex[it.id]?.det&&WIP.ex[it.id]?.st!=='skip')?'<button class="btn ghost" id="wStart" type="button">Ghi chi tiết từng hiệp</button>':'')+(s&&!doneToday&&!anyMarked()?`<button class="btn ghost" id="wHome" type="button" data-test="home-toggle">${s.home?'Hôm nay tập ở phòng gym':'Hôm nay tập ở nhà'}</button>`:'')+(s&&!doneToday?`<button class="btn ghost" id="wSkipDay" type="button" data-test="skip-day">Hôm nay không tập</button>`:'')+(s&&!doneToday&&anyMarked()&&live?`<p class="small mute" style="margin:0">Muốn đổi sang tập ở ${s.home?'phòng gym':'nhà'}? Bấm "Xoá đánh dấu" ở dưới trước, vì bài sẽ đổi.</p>`:'');
  document.querySelectorAll('.lgdL').forEach(u=>{if(!u.childElementCount)u.innerHTML=LEGEND.map(x=>`<li>${x}</li>`).join('')});
  renderGym();
  const mk=live&&s?s.items.filter(it=>WIP.ex[it.id]?.st||WIP.ex[it.id]?.done?.some(Boolean)):[];const nd=mk.filter(it=>WIP.ex[it.id].st==='done').length;
@@ -1160,7 +1166,7 @@ function renderAll(){
  $('safety').innerHTML=SAFETY.map(x=>`<li>${esc(x)}</li>`).join('');
  renderDayT();$('rDays').textContent=P.days.length?ORDER.filter(d=>P.days.includes(d)).map(d=>DOW[d]).join(', '):'chưa chọn';
  $('rDur').textContent=P.min+' phút';$('rTime').value=P.time;$('rBefore').value=String(P.before);$('rPre').checked=!!P.preRemind;
- renderMeals();renderHistory();try{renderGoal();renderWeek();renderMealRem()}catch(e){console.warn(e)}
+ renderMeals();renderHistory();try{renderGoal();renderWeek();renderMealRem();renderPT()}catch(e){console.warn(e)}
 }
 function nextTrain(plan){for(let i=1;i<=7;i++){const d=(new Date().getDay()+i)%7;if(plan[d])return DOWF[d].toLowerCase()+' ('+plan[d].title+')'}return'—'}
 
@@ -1172,6 +1178,19 @@ document.addEventListener('click',e=>{
  const c0=t.closest('[data-ck]');if(c0&&WIP){const w=WIP.ex[c0.dataset.ck];if(w){w.st=w.st==='done'?null:'done';if(w.st==='done'&&!w.feel)w.feel='vua';saveWip();renderAll()}return}
  const cz=t.closest('[data-ck0]');if(cz&&WIP){const w=WIP.ex[cz.dataset.ck0];if(w){w.st=null;w.why=null;saveWip();renderAll()}return}
  const sk=t.closest('[data-skip]');if(sk&&WIP){const w=WIP.ex[sk.dataset.skip];if(w){w.st='skip';w.det=false;saveWip();renderAll()}return}
+ if(t.id==='wSkipDay'){skipAsk={why:null};renderAll();$('tActs').scrollIntoView({block:'center'});return}
+ const skw=t.closest('[data-skw]');if(skw&&skipAsk){skipAsk.why=skw.dataset.skw;renderAll();return}
+ if(t.id==='skCancel'){skipAsk=null;renderAll();return}
+ if(t.id==='skMove'||t.id==='skDrop'){const tk=today();const s=todaySession();if(!s){skipAsk=null;renderAll();return}const to=t.id==='skMove'?t.dataset.to:null;
+  TR.skip=TR.skip||{};TR.skip[tk]={key:s.key,title:s.title,why:skipAsk?.why||null,to};const sk=Object.keys(TR.skip).sort();if(sk.length>120)sk.slice(0,sk.length-120).forEach(k=>delete TR.skip[k]);
+  if(to){P.makeup={date:to,from:tk};changed()}else{const split=['UP','LOW','PUSH','PULL','LEGS'].includes(s.key);let restWk=false;for(let i=1;i<=6;i++){const k2=addD(tk,i);if(monOf(k2)!==monOf(tk))break;if(weekPlan(k2).map[pd(k2).getDay()]?.key===s.key)restWk=true}
+   if(split&&!restWk){let on=null;for(let i=1;i<=7;i++){const k2=addD(tk,i);const s2=weekPlan(k2).map[pd(k2).getDay()];if(s2&&s2.key!=='CARDIO'){on=k2;break}}if(on){P.carry={key:s.key,on,from:tk};changed()}}}
+  const prevW=WIP;WIP=null;try{localStorage.removeItem('gymapp.wip')}catch{}skipAsk=null;
+  store.set('train',TR).catch(()=>toast('⚠ Chưa lưu được: bộ nhớ đầy'));renderAll();
+  toast(to?'✓ Đã dời buổi sang '+DOWF[pd(to).getDay()].toLowerCase()+'. Hôm nay nghỉ.':'✓ Đã bỏ buổi hôm nay. Mức tạ giữ nguyên.','Hoàn tác',()=>{delete TR.skip[tk];if(P.makeup?.from===tk){P.makeup=null;changed()}if(P.carry?.from===tk){P.carry=null;changed()}WIP=prevW;saveWip();store.set('train',TR).catch(()=>{});renderAll()});
+  setTimeout(()=>ptRun('skip'),400);
+  if(TR.skip[tk].why==='dau'){toast('Đau kéo dài hoặc sưng thì nên đi khám. Khi tập lại, tích "Đau khớp" ở bài bị đau để app tránh bài đó.')}return}
+ if(t.id==='skUndo'){const tk=today();const o=TR.skip?.[tk];if(o){delete TR.skip[tk];if(P.makeup?.from===tk){P.makeup=null;changed()}if(P.carry?.from===tk){P.carry=null;changed()}store.set('train',TR).catch(()=>{});renderAll();toast('✓ Hôm nay vẫn tập')}return}
  if(t.id==='othAdd'){const m=Math.round(num($('othM').value,0));if(m<5||m>300){toast('Nhập từ 5 đến 300 phút');return}const tk=today();TR.oth=TR.oth||{};TR.oth[tk]=[...(TR.oth[tk]||[]),{t:$('othT').value,min:m}];const ok=Object.keys(TR.oth).sort();if(ok.length>120)ok.slice(0,ok.length-120).forEach(k=>delete TR.oth[k]);store.set('train',TR).catch(()=>toast('⚠ Chưa lưu được: bộ nhớ đầy'));renderAll();toast('✓ Đã ghi '+$('othT').value.toLowerCase()+' '+m+' phút');return}
  const ox=t.closest('[data-othx]');if(ox){const tk=today();const l=TR.oth?.[tk]||[];const old=l.splice(+ox.dataset.othx,1)[0];store.set('train',TR).catch(()=>{});renderAll();if(old)toast('Đã xoá '+old.t,'Hoàn tác',()=>{TR.oth[tk]=[...(TR.oth[tk]||[]),old];store.set('train',TR).catch(()=>{});renderAll()});return}
  if(t.id==='mkGo'){P.makeup={date:today(),from:t.dataset.k};changed();renderAll();toast('✓ Hôm nay tập bù. Tích bài như bình thường.');return}
@@ -1282,6 +1301,8 @@ async function finishWorkout(dk){
  const keys=Object.keys(TR.done).sort();if(keys.length>400)keys.slice(0,keys.length-400).forEach(k=>delete TR.done[k]);
  WIP=null;saveWip();stopTimer();
  if(nom.length)changed();
+ if(P.carry&&P.carry.on<=d0){P.carry=null;changed()}
+ setTimeout(()=>ptRun('finish'),600);
  try{await store.set('train',TR)}catch(e){TR.lastMsg.lines.unshift('⚠ Chưa lưu được buổi tập: '+(e.message||e.code)+'. Hãy giải phóng bộ nhớ rồi thử lại.')}
  renderAll();
 }
@@ -1798,7 +1819,7 @@ $('qAdd').onclick=async()=>{qNow();if(!$('qFood').value)return;const b=bk($('qFo
 async function loadDay(k){dayKey=k;DAY={meals:[]};renderMeals();let d=null;try{d=await store.get('day:'+k)}catch{};if(dayKey===k){DAY=d||{meals:[]};renderMeals();renderHistory()}}
 function tgtNow(){const nu=nutrition();return{kcal:nu.tgt,p:nu.pro,c:nu.carb,f:nu.fat}}
 function burnAdd(d){const b=+d?.burn||0;if(!b)return 0;const nu=nutrition();return Math.round(.5*Math.max(0,b-(nu.tdee-nu.bmr))/10)*10}
-function dayTarget(d,k){const t=k===today()||!(d.target&&d.target.kcal)?tgtNow():d.target;const a=burnAdd(d);return a?{...t,kcal:t.kcal+a,c:(t.c||0)+Math.round(a/4)}:t}
+function dayTarget(d,k){let t=k===today()||!(d.target&&d.target.kcal)?tgtNow():d.target;if(k===today()&&TR.skip?.[k]&&(P.goal==='giam'||P.goal==='recomp')&&!TR.done?.[k])t={...t,kcal:t.kcal-150,c:Math.max(0,(t.c||0)-38)};const a=burnAdd(d);return a?{...t,kcal:t.kcal+a,c:(t.c||0)+Math.round(a/4)}:t}
 $('fBurn').addEventListener('change',async e=>{const n=Math.max(0,Math.min(5000,Math.round(+e.target.value||0)));const k=dayKey;const cur=await dayOf(k);try{await putDay(k,{...cur,burn:n||undefined});toast(n?'✓ Đã lưu '+n+' kcal vận động':'Đã xoá số calo vận động')}catch(er){toast('⚠ Chưa lưu được: '+(er.message||er.code))}renderKcalToday()});
 let todayKcal=0,todayP=0;
 let editMeal=null;
@@ -1949,6 +1970,55 @@ function wChart(){const pts=[];for(let i=55;i>=0;i--){const k=addD(today(),-i);c
  let plan='';if(g){const t0=Math.max(-55,Math.round((pd(P.gs)-pd(today()))/864e5));const a=[t0,P.gw0],b=[0,g.exp];plan=`<line x1="${X(55+a[0])}" y1="${Y(a[1])}" x2="${X(55)}" y2="${Y(b[1])}" stroke="var(--mute)" stroke-dasharray="4 4" stroke-width="1.5"/>`}
  const last=pts[pts.length-1];
  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Biểu đồ cân nặng 8 tuần, mới nhất ${f1(last[1])} kg" style="margin-top:8px;display:block">${plan}<polyline fill="none" stroke="var(--red)" stroke-width="2.5" points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>${pts.map(p=>`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="var(--red)"/>`).join('')}<text x="${W-4}" y="${Y(last[1])+4}" text-anchor="end" font-size="12" fill="var(--ink)">${f1(last[1])} kg</text><text x="8" y="12" font-size="11" fill="var(--mute)">${Math.round((55-x0)/7)||1} tuần gần nhất</text></svg>${g?'<p class="small mute" style="margin:4px 0 0">Đường liền: cân nặng bạn ghi · đường nét đứt: kế hoạch.</p>':''}`}
+let PT=null,ptBusy=false;try{PT=JSON.parse(localStorage.getItem('gymapp.pt')||'null')}catch{}
+function ptSave(){try{localStorage.setItem('gymapp.pt',JSON.stringify(PT))}catch{}}
+function skipsIn(n){const tk=today();let c=0;for(let i=0;i<n;i++)if(TR.skip?.[addD(tk,-i)])c++;return c}
+function ptRules(){const out=[];const tk=today();const sk=skipsIn(14);const g=goalNow();const n=P.days.length;
+ const sT=TR.skip?.[tk];if(sT&&!TR.done?.[tk]){if(sT.to)out.push({t:`Buổi “${sT.title}” dời sang ${DOWF[pd(sT.to).getDay()].toLowerCase()}, bài và mức tạ giữ nguyên.`});
+  else if(P.carry?.from===tk)out.push({t:`Buổi tới (${DOWF[pd(P.carry.on).getDay()].toLowerCase()}) ưu tiên tập bù nhóm cơ vừa bỏ, để không nhóm cơ nào bị bỏ quá 1 tuần.`});
+  else out.push({t:'Buổi bỏ hôm nay không cần tập bù: các buổi còn lại trong tuần vẫn tập đủ các nhóm cơ.'});
+  if((P.goal==='giam'||P.goal==='recomp')&&sT.why!=='om')out.push({t:'Hôm nay đốt ít hơn ngày tập, nên calo hôm nay đã giảm 150 kcal. Đi bộ 30 phút thì bù được phần này.'});}
+ if(sk>=3&&n>3)out.push({t:`Bạn đã bỏ ${sk} buổi trong 2 tuần. Tập ${n-1} buổi/tuần mà đều đặn thì hiệu quả hơn ${n} buổi mà hay bỏ.`,act:{loai:'so_buoi',gia_tri:n-1}});
+ if(g&&g.st==='cham'&&sk>=2)out.push({t:'Cân đang chậm hơn kế hoạch và tuần này bỏ buổi: thêm 20–30 phút đi bộ vào ngày nghỉ, hoặc lùi ngày mục tiêu ở Hồ sơ.'});
+ return out}
+function ptApplyOne(a){const old={days:[...P.days],min:P.min,kcalAdj:P.kcalAdj||0};
+ if(a.loai==='so_buoi'){const v=Math.round(num(a.gia_tri,0));if(v<2||v>6||v>=P.days.length)return null;P.days=spaced(ORDER.filter(d=>P.days.includes(d)),v).slice().sort()}
+ else if(a.loai==='ngay_tap'){const v=[...new Set((a.gia_tri||[]).map(Number).filter(d=>d>=0&&d<=6))];if(v.length<2||v.length>6)return null;P.days=v.sort()}
+ else if(a.loai==='thoi_luong'){const v=Math.round(num(a.gia_tri,0)/5)*5;if(v<20||v>120)return null;P.min=v}
+ else if(a.loai==='calo'){const v=Math.max(-200,Math.min(200,Math.round(num(a.gia_tri,0)/10)*10));if(!v)return null;P.kcalAdj=Math.max(-300,Math.min(300,(P.kcalAdj||0)+v))}
+ else return null;changed();fillForm?.();return old}
+function ptActTxt(a){const d=x=>x.map(i=>DOW[i]).join(', ');return a.loai==='so_buoi'?`Giảm còn ${a.gia_tri} buổi/tuần`+(a.gia_tri>=2&&a.gia_tri<P.days.length?` (${d(spaced(ORDER.filter(x=>P.days.includes(x)),a.gia_tri).slice().sort())})`:''):a.loai==='ngay_tap'?`Đổi ngày tập: ${d(a.gia_tri||[])}`:a.loai==='thoi_luong'?`Mỗi buổi ${a.gia_tri} phút`:a.loai==='calo'?`Calo ${a.gia_tri>0?'+':''}${a.gia_tri} kcal/ngày`:''}
+async function ptRun(trigger,force){if(!sample||ptBusy)return;if(!force&&P.ptAuto===false)return;ptBusy=true;renderPT();
+ const tk=today();const nu=nutrition();const g=goalNow();const W=weekPlan();
+ const log=[...Array(14)].map((_,i)=>addD(tk,-13+i)).map(k=>{const s=weekPlan(k).map[pd(k).getDay()];const sk=TR.skip?.[k];return {ngay:k,thu:DOW[pd(k).getDay()],ke_hoach:sk?sk.title:s?.title||'nghỉ',ket_qua:TR.done?.[k]?'đã tập':sk?('bỏ'+(sk.why?' ('+(SKW.find(x=>x[0]===sk.why)||[,''])[1]+')':'')+(sk.to?', dời sang '+sk.to:'')):TR.cardio?.[k]?'cardio':s&&k<tk?'lỡ, không ghi':s?'chưa tới':'nghỉ'}});
+ const plan=ORDER.filter(d=>W.map[d]).map(d=>({thu:DOW[d],buoi:W.map[d].title,bai:W.map[d].items.map(it=>EX[it.id][0]+' '+it.sets+'x'+rr(it.reps)).join('; ')}));
+ const prompt=`Bạn là huấn luyện viên cá nhân (PT), nói tiếng Việt, ngắn gọn, thực tế, không phán xét. Người dùng vừa ${trigger==='skip'?'BỎ buổi tập hôm nay':trigger==='finish'?'tập xong một buổi':'nhờ bạn xem lại lịch'}. Hãy xem lại lịch tập để họ vẫn đạt mục tiêu.
+Hồ sơ: ${P.s==='f'?'nữ':'nam'} ${P.a} tuổi, ${P.h} cm, ${f1(P.w)} kg, mục tiêu ${GOALS.find(x=>x[0]===P.goal)[1]}, kinh nghiệm ${P.lvl}, ngày tập hiện tại: ${ORDER.filter(d=>P.days.includes(d)).map(d=>DOW[d]).join(', ')} (${P.days.length} buổi), ${P.min} phút/buổi. ${phaseInfo().label}.
+Mục tiêu cân: ${g?`${f1(P.gw0)} → ${f1(P.gw)} kg trước ${P.gd}; hiện ${f1(g.cur)} kg, kế hoạch hôm nay ${f1(g.exp)} kg${g.st==='cham'?' (đang chậm)':''}`:'chưa đặt'}. Calo ${nu.tgt} kcal, đạm ${nu.pro} g.
+14 ngày qua: ${JSON.stringify(log)}
+Lịch tuần này: ${JSON.stringify(plan)}
+${TR.lastMsg?.date===tk?'Kết quả buổi hôm nay: '+TR.lastMsg.lines.join(' / '):''}
+App đã tự làm: ${ptRules().map(x=>x.t).join(' ')||'không có'}. Mức tạ app tự tăng/giảm theo cảm nhận, bạn không cần chỉnh tạ.
+Quy tắc: dựa đúng dữ liệu, không bịa. Chỉ đề xuất thay đổi khi có lý do rõ (ví dụ hay bỏ cùng một ngày → đổi ngày; hay bỏ vì bận → giảm thời lượng hoặc số buổi; ốm → nghỉ, không tăng). Tối đa 2 điều chỉnh, có thể là 0. Nếu muốn đổi số buổi kèm ngày cụ thể thì dùng ngay_tap với đúng các ngày, nhắc đúng các ngày đó trong nhan_xet. An toàn: không khuyên tập bù 2 buổi liền, không tập khi ốm/đau, không giảm quá 1% cân/tuần.
+Chỉ trả về JSON: {"nhan_xet":"2–3 câu","dieu_chinh":[{"loai":"so_buoi|ngay_tap|thoi_luong|calo","gia_tri":"số; với ngay_tap là mảng số thứ (0=CN,1=T2..6=T7)","ly_do":"ngắn"}],"buoi_toi":"1 câu dặn cho buổi tập tới"}`;
+ try{const v=await sample.json(prompt,{modelTier:'default'});if(!v||typeof v!=='object')throw new Error('');
+  const ok=['so_buoi','ngay_tap','thoi_luong','calo'];
+  PT={at:new Date().toISOString(),date:tk,trigger,v:{nhan_xet:String(v.nhan_xet||''),buoi_toi:String(v.buoi_toi||''),dieu_chinh:(Array.isArray(v.dieu_chinh)?v.dieu_chinh:[]).filter(a=>a&&ok.includes(a.loai)).slice(0,2).map(a=>({loai:a.loai,gia_tri:a.loai==='ngay_tap'?(Array.isArray(a.gia_tri)?a.gia_tri:String(a.gia_tri).split(/[^0-9]+/).filter(Boolean)).map(Number):Math.round(num(a.gia_tri,0)),ly_do:String(a.ly_do||'')})).filter(a=>ptActTxt(a))},applied:{}};ptSave()}
+ catch(e){toast('PT Claude chưa xem lại được, thử lại sau.')}
+ ptBusy=false;renderPT()}
+function renderPT(){const c=$('tPT');if(!c)return;const rules=ptRules();const fresh=PT&&PT.date>=addD(today(),-6);
+ if(!rules.length&&!fresh&&!ptBusy&&!sample){c.hidden=true;return}c.hidden=false;
+ let x=`<h3>PT của bạn</h3>`;
+ if(rules.length)x+=`<ul class="small" style="margin:6px 0;padding-left:18px" data-test="pt-rules">${rules.map((r,i)=>`<li>${esc(r.t)}${r.act?` <button class="link" type="button" data-pta="r${i}">${esc(ptActTxt(r.act))}</button>`:''}</li>`).join('')}</ul>`;
+ if(ptBusy)x+=`<p class="small"><span class="spin"></span> PT Claude đang xem lại lịch tập…</p>`;
+ else if(fresh){const v=PT.v;x+=`<div class="aibox" data-test="pt-ai"><b>PT Claude</b> <span class="small mute">· ${PT.trigger==='skip'?'sau buổi bỏ':PT.trigger==='finish'?'sau buổi tập':'xem lại'} ${vnD(PT.date)}</span><p style="margin:6px 0">${esc(v.nhan_xet)}</p>${v.dieu_chinh.map((a,i)=>`<div class="row sb" style="margin:6px 0;gap:8px"><span class="small"><b>${esc(ptActTxt(a))}</b>${a.ly_do?' · '+esc(a.ly_do):''}</span>${PT.applied[i]?`<button class="btn ghost" type="button" data-ptu="${i}">Hoàn tác</button>`:`<button class="btn" type="button" data-pta="${i}" data-test="pt-apply">Áp dụng</button>`}</div>`).join('')}${v.buoi_toi?`<p class="small" style="margin:6px 0 0">Buổi tới: ${esc(v.buoi_toi)}</p>`:''}</div>`}
+ if(sample&&!ptBusy)x+=`<div class="row" style="margin-top:8px"><button class="btn ghost" type="button" id="ptGo" data-test="pt-go">${fresh?'Nhờ PT xem lại':'Nhờ PT Claude xem lịch tập'}</button><label class="pain" style="margin:0"><input type="checkbox" id="ptAuto" ${P.ptAuto===false?'':'checked'}> Tự xem lại sau mỗi lần bỏ buổi hoặc tập xong</label></div>`;
+ else if(!sample&&!rules.length){c.hidden=true;return}
+ c.innerHTML=x}
+document.addEventListener('click',e=>{const t=e.target;if(t.id==='ptGo'){ptRun('manual',true);return}
+ const a=t.closest('[data-pta]');if(a){const id=a.dataset.pta;const act=id[0]==='r'?ptRules()[+id.slice(1)]?.act:PT?.v.dieu_chinh[+id];if(!act)return;const old=ptApplyOne(act);if(!old){toast('Đề xuất này không áp dụng được với lịch hiện tại.');return}if(id[0]!=='r'){PT.applied[id]=old;ptSave()}renderAll();toast('✓ Đã áp dụng: '+ptActTxt(act),'Hoàn tác',()=>{Object.assign(P,old);if(id[0]!=='r'){delete PT.applied[id];ptSave()}changed();fillForm?.();renderAll()});return}
+ const u=t.closest('[data-ptu]');if(u&&PT){const old=PT.applied[u.dataset.ptu];if(old){Object.assign(P,old);delete PT.applied[u.dataset.ptu];ptSave();changed();fillForm?.();renderAll();toast('Đã hoàn tác')}}});
+document.addEventListener('change',e=>{if(e.target.id==='ptAuto'){P.ptAuto=e.target.checked;changed()}});
 function renderMealRem(){const c=$('tMealRem');if(!c)return;if(dayKey!==today()){c.hidden=true;return}const now=nowMin();const ms=DAY.meals||[];
  const miss=applyTraining(dayTemplate(),trainToday(today())).filter(s=>s.share>=20&&now>s.time+(s.id==='sang'?150:90)&&now<s.time+300&&!ms.some(m=>m.type===s.id||Math.abs(toMin(m.at)-s.time)<90));
  const s=miss[miss.length-1];if(!s||(P.remOff===today()+s.id)){c.hidden=true;return}
@@ -1968,9 +2038,9 @@ function weekStreak(){const key=Object.keys(TR.done||{}).length+'|'+today()+'|'+
  if(ws(c))n++;const cur=c.planAll?`${Math.min(c.done,c.planAll)}/${c.planAll} buổi tạ`:'';_stk={key,n,cur};return _stk}
 function weekStats(mon){const days=[...Array(7)].map((_,i)=>addD(mon,i));const tk=today();const past=days.filter(k=>k<=tk);
  let plan=0,done=0,cardioP=0,cardioD=0;const miss=[];
- for(const k of past){const s=weekPlan(k).map[pd(k).getDay()];if(!s){if(TR.done?.[k])done++;continue}if(s.makeup){if(TR.done?.[k])done++;continue}if(s.key==='CARDIO'){cardioP++;if(TR.cardio?.[k])cardioD++}else{plan++;if(TR.done?.[k])done++;else if(k<tk)miss.push(DOW[pd(k).getDay()])}}
+ for(const k of past){const s=weekPlan(k).map[pd(k).getDay()];if(!s){if(TR.done?.[k])done++;else if(TR.skip?.[k]){plan++;miss.push(DOW[pd(k).getDay()])}continue}if(s.makeup){if(TR.done?.[k])done++;continue}if(s.key==='CARDIO'){cardioP++;if(TR.cardio?.[k])cardioD++}else{plan++;if(TR.done?.[k])done++;else if(k<tk)miss.push(DOW[pd(k).getDay()])}}
  if(done>=plan)miss.length=0;
- const planAll=days.filter(k=>{const s=weekPlan(k).map[pd(k).getDay()];return s&&s.key!=='CARDIO'&&!s.makeup}).length;
+ const planAll=days.filter(k=>{const s=weekPlan(k).map[pd(k).getDay()];return (s&&s.key!=='CARDIO'&&!s.makeup)||(!s&&TR.skip?.[k])}).length;
  const oth=past.flatMap(k=>TR.oth?.[k]||[]);
  const ex={warm:0,cool:0,walk:0,min:0};for(const k of past){const a=TR.act?.[k];if(!a||!a.d)continue;if(a.d.warm)ex.warm++;if(a.d.cool||a.d.stretch)ex.cool++;if(a.d.walk)ex.walk++;ex.min+=(a.d.cardio?+(a.min?.cardio)||0:0)+(a.d.walk?+(a.min?.walk)||0:0)}
  const up=Object.entries(TR.upAt||{}).filter(([id,d])=>d>=mon&&d<=days[6]&&EX[id]).map(([id])=>EX[id][0]+' lên '+fmtLoad(id,TR.loads?.[id]));
@@ -2034,7 +2104,7 @@ async function boot(){
  $('rDel').hidden=!(REM.ids||[]).length;if(REM.at)$('rSt').textContent='Lần đồng bộ gần nhất: '+new Date(REM.at).toLocaleString('vi-VN');
  try{assets=await claude.use('assets')}catch{}
  try{sample=await claude.use('sample');if(sample){const l=await sample.limits?.();if(l&&!l.images)sample=null}}catch{sample=null}
- platformAI=!!sample;try{renderWeek()}catch{}
+ platformAI=!!sample;try{renderWeek();renderPT()}catch{}
  resumeTimer();
  {let cur=today();const roll=()=>{const t=today();if(t===cur)return;const was=cur;cur=t;if(dayKey===was){$('fDay').value=t;loadDay(t)}qNow();renderAll()};setInterval(roll,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){roll();qNow()}})}
  if(imgBlob)$('fGo').disabled=!sample;
