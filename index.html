@@ -445,13 +445,13 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
         <div class="row" style="justify-content:center"><button class="btn" id="fCamBtn" data-test="camera">Chụp ảnh</button><button class="btn ghost" id="fPick">Chọn từ thư viện</button></div><details class="camhelp small"><summary>Camera bị đen hoặc không mở?</summary><ol class="steps"><li>Vào Cài đặt iPhone → Claude → bật <b>Camera</b>.</li><li>Đóng app khác đang dùng camera (Zalo, FaceTime…), rồi tắt hẳn và mở lại Claude.</li><li>Vẫn không được: chụp bằng app Camera, rồi bấm <b>Chọn từ thư viện</b>.</li></ol></details>
         <span class="mute small">Trên điện thoại, nút Chụp ảnh mở thẳng camera. Trên máy tính có thể kéo thả ảnh vào đây.</span>
       </div>
-      <div class="fld"><label for="fNote">Ghi chú thêm (không bắt buộc)</label><textarea id="fNote" placeholder="Ví dụ: 1 bát cơm đầy, thịt kho 3 miếng, không ăn nước dùng"></textarea></div>
-      <div class="row" style="margin-top:12px"><button class="btn" id="fGo" disabled data-test="analyze">Phân tích calo</button><span class="status" id="fSt"></span></div>
+      <div class="fld"><label for="fNote">Ghi chú thêm (không bắt buộc)</label><textarea id="fNote" placeholder="Ví dụ: 1 bát cơm đầy, thịt kho 3 miếng; hoặc ăn vặt: 2 cái bánh quy bơ"></textarea></div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="fGo" disabled data-test="analyze">Phân tích calo</button><button class="btn ghost" id="fClear" type="button" hidden data-test="discard">Bỏ ảnh, không lưu</button></div><p class="status" id="fSt"></p>
       <div id="fRes"></div>
       <details style="margin-top:16px"><summary>Thêm nhanh món quen (không cần ảnh)</summary>
         <div class="form" style="margin-top:8px">
           <div style="grid-column:1/-1"><label for="qFood">Món</label><select id="qFood"></select></div>
-          <div><label for="qMul">Khẩu phần</label><select id="qMul"><option value="0.5">½ phần</option><option value="0.75">¾ phần</option><option value="1" selected>1 phần</option><option value="1.5">1,5 phần</option><option value="2">2 phần</option></select></div>
+          <div><label for="qMul">Số phần / số cái</label><select id="qMul"><option value="0.5">½</option><option value="0.75">¾</option><option value="1" selected>1</option><option value="1.5">1,5</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
           <div><label for="qTime">Giờ ăn</label><input id="qTime" type="time"></div>
         </div>
         <div class="row" style="margin-top:10px"><button class="btn ghost" id="qAdd">Thêm vào nhật ký</button><span class="small mute" id="qInfo"></span></div>
@@ -796,7 +796,15 @@ const BANK=[
 ['sua_chua_hl','Sữa chua Hy Lạp không đường + hạt','150 g + 15 g hạt',185,16,10,9,'phu protein toi_nhe'],['sua_dau_nanh','Sữa đậu nành không đường','300 ml',100,9,5,5,'phu toi_nhe protein_lowcal'],
 ['canh_chua_ca','Canh chua cá lóc (không cơm)','1 bát lớn',175,20,12,5,'toi_nhe protein'],['ga_luoc_salad','Ức gà luộc + salad','120 g ức, 150 g rau',220,38,6,5,'toi_nhe protein protein_lowcal'],
 ['dau_phu_sot','Đậu phụ sốt cà chua','200 g đậu',280,20,10,18,'toi_nhe protein'],['whey_nuoc','Whey pha nước','1 muỗng',120,24,3,2,'protein_lowcal phu'],
-['long_trang','Lòng trắng trứng luộc','4 quả',70,14,1,0,'protein_lowcal phu'],['com_trang','Cơm trắng','1 bát vừa ~150 g',195,4,43,0,'them']
+['long_trang','Lòng trắng trứng luộc','4 quả',70,14,1,0,'protein_lowcal phu'],['com_trang','Cơm trắng','1 bát vừa ~150 g',195,4,43,0,'them'],
+['v_banh_quy','Bánh quy bơ','1 cái (~10 g)',50,1,6,3,'an_vat'],['v_oreo','Bánh Oreo','1 cái kẹp kem',53,1,8,2,'an_vat'],
+['v_chocopie','Bánh Chocopie','1 cái (28 g)',120,1,17,5,'an_vat'],['v_bong_lan','Bánh bông lan','1 miếng (~40 g)',150,3,20,6,'an_vat'],
+['v_croissant','Bánh sừng bò (croissant)','1 cái (~60 g)',250,5,26,14,'an_vat'],['v_banh_bao','Bánh bao nhân thịt','1 cái (~120 g)',280,10,40,9,'an_vat'],
+['v_kaya','Bánh mì nướng kaya bơ','2 lát',300,6,38,14,'an_vat'],['v_snack','Snack khoai tây','1 gói nhỏ (~30 g)',160,2,15,10,'an_vat'],
+['v_keo','Kẹo','1 viên (~5 g)',20,0,5,0,'an_vat'],['v_socola','Sô-cô-la sữa','1 thanh nhỏ (~25 g)',135,2,15,8,'an_vat'],
+['v_kem','Kem que','1 cây (~60 g)',150,3,18,8,'an_vat'],['v_hat_dieu','Hạt điều rang','1 nắm (~30 g)',170,5,9,13,'an_vat'],
+['v_tao','Táo','1 quả vừa',95,0,25,0,'an_vat'],['v_tra_sua','Trà sữa trân châu','1 ly 500 ml, 50% đường',450,5,70,15,'an_vat'],
+['v_nuoc_ngot','Nước ngọt có ga','1 lon 330 ml',140,0,35,0,'an_vat']
 ].map(r=>({id:r[0],n:r[1],kp:r[2],kcal:r[3],p:r[4],c:r[5],f:r[6],roles:r[7].split(' ')}));
 const SLOTDEF={sang:['Bữa sáng','main'],phu1:['Bữa phụ sáng','snack'],trua:['Bữa trưa','main'],phu2:['Bữa phụ chiều','snack'],toi:['Bữa tối','main'],phu3:['Bữa phụ tối','snack'],pre:['Bữa trước tập','pre'],post:['Bữa sau tập','post']};
 
@@ -1566,10 +1574,16 @@ function aiFromKey(){if(platformAI)return;const k=(()=>{try{return localStorage.
 function renderAI(){const c=$('aiCard');if(!c)return;c.hidden=platformAI;if(platformAI)return;
  $('aiState').innerHTML=sample?.byKey?`✓ Đã có khoá, đang dùng <b>${esc(sample.model)}</b>. Có thể chụp ảnh bữa ăn để phân tích.`:'Chưa có khoá: chụp ảnh vẫn được nhưng không phân tích calo tự động.';$('aiModel').value=sample?.model||'claude-opus-5-6';$('aiDel').hidden=!sample}
 async function shrink(b,max,q){const bm=await createImageBitmap(b);const sc=Math.min(1,max/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*sc);c.height=Math.round(bm.height*sc);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
+function clearPhoto(){if(!imgBlob&&!result)return;const old={img:imgBlob,res:result,note:$('fNote').value};
+ imgBlob=null;result=null;$('fRes').innerHTML='';$('fPrev').hidden=true;$('fPrev').removeAttribute('src');$('fCam').value='';$('fFile').value='';$('fNote').value='';$('fGo').disabled=true;$('fClear').hidden=true;$('fCamBtn').textContent='Chụp ảnh';
+ $('fSt').textContent='Đã bỏ ảnh. Không có gì được lưu vào nhật ký.';
+ toast('Đã bỏ ảnh, không lưu','Hoàn tác',()=>{imgBlob=old.img;result=old.res;$('fNote').value=old.note;if(imgBlob){$('fPrev').src=URL.createObjectURL(imgBlob);$('fPrev').hidden=false;$('fCamBtn').textContent='Chụp lại';$('fGo').disabled=!sample}$('fClear').hidden=false;if(result)showResult();$('fSt').textContent=''})}
+$('fClear').onclick=clearPhoto;
+document.addEventListener('click',e=>{if(e.target.closest('[data-fclear]'))clearPhoto()});
 async function takeImg(f){
  try{imgBlob=await shrink(f,1280,.85)||f}catch{imgBlob=f}
  $('fPrev').src=URL.createObjectURL(imgBlob);$('fPrev').hidden=false;$('fCamBtn').textContent='Chụp lại';
- $('fGo').disabled=!sample;$('fRes').innerHTML='';result=null;$('fSt').textContent=sample?'Ảnh đã sẵn sàng, bấm Phân tích calo.':(platformAI?'':'Muốn AI phân tích ảnh, nhập khoá API Claude ở Cài đặt hệ thống (biểu tượng 👤). ')+'Phân tích ảnh chưa sẵn sàng ở chế độ xem này. Bạn vẫn có thể thêm nhanh món quen bên dưới.';
+ $('fGo').disabled=!sample;$('fClear').hidden=false;$('fRes').innerHTML='';result=null;$('fSt').textContent=sample?'Ảnh đã sẵn sàng, bấm Phân tích calo.':(platformAI?'':'Muốn AI phân tích ảnh, nhập khoá API Claude ở Cài đặt hệ thống (biểu tượng 👤). ')+'Phân tích ảnh chưa sẵn sàng ở chế độ xem này. Bạn vẫn có thể thêm nhanh món quen bên dưới.';
 }
 function slotFor(min){const all=applyTraining(dayTemplate(),trainToday(today()));return all.sort((a,b)=>Math.abs(a.time-min)-Math.abs(b.time-min))[0]?.id||'trua'}
 function slotOpts(sel){return Object.entries(SLOTDEF).map(([k,v])=>`<option value="${k}" ${k===sel?'selected':''}>${v[0]}</option>`).join('')}
@@ -1625,7 +1639,7 @@ function showResult(){
  ${(r.qs||[]).map((q,qi)=>`<div class="cq"><div>${esc(q.q)}</div><div class="seg port" role="group" aria-label="${esc(q.q)}">${q.opts.map((o,oi)=>`<button type="button" data-qa="${qi}:${oi}" aria-pressed="${q.pick===oi}">${esc(o)}</button>`).join('')}<button type="button" data-qa="${qi}:x" aria-pressed="${q.pick==='x'}">Khác…</button></div>${q.pick==='x'?`<input type="text" data-qo="${qi}" placeholder="Gõ câu trả lời của bạn" value="${esc(q.other)}" aria-label="Câu trả lời khác: ${esc(q.q)}">`:''}</div>`).join('')}
  ${(r.qs||[]).length?`<div class="row" style="margin-top:10px"><button class="btn" type="button" id="fReq" data-test="ai-recalc" ${r.qs.some(q=>qAns(q))?'':'disabled'}>Tính lại với lựa chọn này</button></div><p class="small mute" style="margin:6px 0 0">Bấm lại lựa chọn đang chọn để bỏ. Không muốn trả lời thì cứ lưu: lựa chọn của bạn vẫn được ghi kèm bữa ăn.</p>`:''}</div>`:''}
  ${r.items.length?`<div class="form" style="margin-top:10px"><div><label for="fDate">Ngày</label><input id="fDate" type="date" value="${r.date}"></div><div><label for="fAt">Giờ ăn</label><input id="fAt" type="time" value="${r.at}" data-test="meal-time"></div><div><label for="fType">Bữa</label><select id="fType">${slotOpts(r.type)}</select></div></div>
- <div class="row" style="margin-top:12px"><button class="btn" id="fSave" data-test="save-meal">Lưu vào nhật ký</button></div>`:''}
+ <div class="row" style="margin-top:12px"><button class="btn" id="fSave" data-test="save-meal">Lưu vào nhật ký</button><button class="btn ghost" type="button" data-fclear data-test="discard-result">Bỏ, không lưu</button></div>`:''}
  ${r.items.length?`<h4 style="margin:16px 0 4px">Các món</h4><p class="small mute" style="margin:0 0 6px">Khẩu phần so với phần trong ảnh: ½ · ¾ · 1 · 1¼ · 1½. Bấm nhầm thì chọn lại. Biết số chính xác thì sửa ô bên dưới.</p><div class="medit" style="padding-top:4px">${r.items.map((x,i)=>`<div class="it"><b>${esc(x.ten)}</b> <span class="mute small">${esc(x.kp)}${x.lo&&x.hi?` · ${x.lo}–${x.hi} kcal`:''}${x.fix?' · đã hiệu chỉnh':''}</span>${portSeg(x,i,'data-port')}<div class="nums">${[['kcal','kcal'],['p','Đạm g'],['c','Tinh bột g'],['f','Béo g']].map(([k,l])=>`<div><label>${l}<input type="number" inputmode="numeric" aria-label="${l} ${esc(x.ten)}" data-i="${i}" data-k="${k}" value="${x[k]}"></label></div>`).join('')}</div></div>`).join('')}</div>`:''}
  ${r.tip?`<p class="note">${esc(r.tip)}</p>`:''}`;
  $('fRes').querySelectorAll('input[data-i]').forEach(inp=>inp.oninput=()=>{const i=+inp.dataset.i;r.items[i][inp.dataset.k]=Math.max(0,Math.round(num(inp.value,0)));r.items[i].mul=null;r.items[i].manual=true;$('fRes').querySelectorAll(`[data-port^="${i}:"]`).forEach(b=>b.setAttribute('aria-pressed','false'));$('fTot').textContent=sumBy(r.items,'kcal')});
@@ -1666,16 +1680,16 @@ async function saveMeal(){
  const meal={id:Date.now().toString(36),at:r.at||hm(nowMin()),type:r.type,name:r.name,photo,items:r.items.map(x=>({ten:x.ten,kp:x.kp,kcal:x.kcal,p:x.p,c:x.c,f:x.f,base:baseOf(x),mul:x.mul})),kcal:sumBy(r.items,'kcal'),p:sumBy(r.items,'p'),c:sumBy(r.items,'c'),f:sumBy(r.items,'f'),src:'photo',note:mealNote(r)};
  const note0=$('fNote').value;
  const blob0=imgBlob,date0=r.date||today();
- try{await addMeal(date0,meal);result=null;imgBlob=null;toast('Đã lưu “'+meal.name+'”','Hoàn tác',async()=>{await removeMeal(date0,meal.id);result=r;imgBlob=blob0;$('fNote').value=note0;showResult();$('fSt').textContent='Đã hoàn tác. Sửa lại rồi bấm Lưu.';$('fRes').scrollIntoView({behavior:'smooth',block:'start'})});$('fRes').innerHTML='';$('fPrev').hidden=true;$('fNote').value='';$('fGo').disabled=true;$('fCamBtn').textContent='Chụp ảnh';$('fSt').textContent='Đã lưu bữa ăn. Xem gợi ý cho các bữa còn lại trong Nhật ký ăn.';
+ try{await addMeal(date0,meal);result=null;imgBlob=null;toast('Đã lưu “'+meal.name+'”','Hoàn tác',async()=>{await removeMeal(date0,meal.id);result=r;imgBlob=blob0;$('fNote').value=note0;$('fClear').hidden=false;if(blob0){$('fPrev').src=URL.createObjectURL(blob0);$('fPrev').hidden=false}showResult();$('fSt').textContent='Đã hoàn tác. Sửa lại rồi bấm Lưu.';$('fRes').scrollIntoView({behavior:'smooth',block:'start'})});$('fRes').innerHTML='';$('fPrev').hidden=true;$('fNote').value='';$('fGo').disabled=true;$('fClear').hidden=true;$('fCamBtn').textContent='Chụp ảnh';$('fSt').textContent='Đã lưu bữa ăn. Xem gợi ý cho các bữa còn lại trong Nhật ký ăn.';
   if(innerWidth<760)$('fMeals').scrollIntoView({behavior:'smooth',block:'start'})}
  catch(e){sv.disabled=false;sv.textContent='Lưu vào nhật ký';$('fSt').textContent='Chưa lưu được: '+(e.code==='quota_exceeded'?'bộ nhớ đã đầy':(e.message||e.code))}
 }
-$('qFood').innerHTML=BANK.map(b=>`<option value="${b.id}">${esc(b.n)} · ${b.kcal} kcal</option>`).join('');
+{const o=b=>`<option value="${b.id}">${esc(b.n)} · ${b.kp} · ${b.kcal} kcal</option>`;$('qFood').innerHTML=`<optgroup label="Món ăn, bữa phụ">${BANK.filter(b=>!b.roles.includes('an_vat')).map(o).join('')}</optgroup><optgroup label="Ăn vặt (tính theo 1 cái / 1 gói)">${BANK.filter(b=>b.roles.includes('an_vat')).map(o).join('')}</optgroup>`}
 function qInfo(){const b=BANK.find(x=>x.id===$('qFood').value),m=+$('qMul').value;$('qInfo').textContent=`${b.kp} × ${String(m).replace('.',',')} = ${Math.round(b.kcal*m)} kcal, ${Math.round(b.p*m)} g đạm`}
 $('qFood').onchange=qInfo;$('qMul').onchange=qInfo;
 $('qAdd').onclick=async()=>{const b=BANK.find(x=>x.id===$('qFood').value),m=+$('qMul').value;const at=$('qTime').value||hm(nowMin());
  const it={ten:b.n,kp:b.kp+(m!==1?' × '+m:''),kcal:Math.round(b.kcal*m),p:Math.round(b.p*m),c:Math.round(b.c*m),f:Math.round(b.f*m)};
- const qk=$('fDay').value||today(),qm={id:Date.now().toString(36),at,type:slotFor(toMin(at)),name:b.n,photo:null,items:[{...it,base:{kcal:b.kcal,p:b.p,c:b.c,f:b.f,kp:b.kp},mul:m}],kcal:it.kcal,p:it.p,c:it.c,f:it.f,src:'bank'};
+ const qk=$('fDay').value||today(),qm={id:Date.now().toString(36),at,type:b.roles.includes('an_vat')?(toMin(at)<660?'phu1':toMin(at)<1080?'phu2':'phu3'):slotFor(toMin(at)),name:b.n,photo:null,items:[{...it,base:{kcal:b.kcal,p:b.p,c:b.c,f:b.f,kp:b.kp},mul:m}],kcal:it.kcal,p:it.p,c:it.c,f:it.f,src:'bank'};
  try{await addMeal(qk,qm);toast('Đã thêm '+b.n,'Hoàn tác',()=>removeMeal(qk,qm.id));qInfo();$('qInfo').textContent='Đã thêm '+b.n+'. '+$('qInfo').textContent}catch(e){$('qInfo').textContent='Chưa lưu được: '+(e.message||e.code)}};
 async function loadDay(k){dayKey=k;DAY={meals:[]};renderMeals();let d=null;try{d=await store.get('day:'+k)}catch{};if(dayKey===k){DAY=d||{meals:[]};renderMeals();renderHistory()}}
 function tgtNow(){const nu=nutrition();return{kcal:nu.tgt,p:nu.pro,c:nu.carb,f:nu.fat}}
