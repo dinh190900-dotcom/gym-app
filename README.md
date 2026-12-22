@@ -1,4 +1,4 @@
-# Gym của tôi
+# Gym support
 
 App hướng dẫn tập gym và theo dõi ăn uống, tối ưu cho điện thoại. Toàn bộ app nằm trong một file `index.html`.
 
