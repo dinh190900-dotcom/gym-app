@@ -940,9 +940,9 @@ function weekPlan(k){
  }
  if(n===7)warn.push('Nên có ít nhất 1 ngày nghỉ hoàn toàn mỗi tuần.');
  const out={};for(const d of days)out[d]=session(map[d],ph,ctxFor(d,d===kd?k:''));
- const mk=P.makeup;if(mk&&mk.date===k&&!out[kd]&&mk.from!==k){const sd=pd(mk.from).getDay();const sk0=TR.skip?.[mk.from];const src=sk0?{key:sk0.key,title:sk0.title}:weekPlan(mk.from).map[sd];if(src&&src.key!=='CARDIO'){out[kd]={...session(src.key,ph,ctxFor(kd,k)),makeup:mk.from};out[kd].title='Tập bù: '+src.title}}
+ const mk=P.makeup;if(mk&&mk.date===k&&(!out[kd]||out[kd].key==='CARDIO')&&mk.from!==k&&!TR.cardio?.[k]){const sd=pd(mk.from).getDay();const sk0=TR.skip?.[mk.from];const src=sk0?{key:sk0.key,title:sk0.title}:weekPlan(mk.from).map[sd];if(src&&src.key!=='CARDIO'){out[kd]={...session(src.key,ph,ctxFor(kd,k)),makeup:mk.from};out[kd].title='Tập bù: '+src.title;if(mk.light)out[kd].items=out[kd].items.map(it=>({...it,sets:Math.max(2,it.sets-1)}))}}
  if(TR.skip?.[k]&&out[kd]&&!TR.done?.[k])delete out[kd];
- const cy=P.carry;if(cy&&cy.on===k&&out[kd]&&out[kd].key!=='CARDIO'&&!TR.done?.[k]&&out[kd].key!==cy.key&&!TR.sess?.[k]){const src=out[kd];out[kd]={...session(cy.key,ph,ctxFor(kd,k)),carry:src.key};out[kd].title='Ưu tiên bù: '+out[kd].title}
+ const cy=P.carry;if(cy&&cy.on===k&&out[kd]&&!TR.done?.[k]&&!TR.cardio?.[k]&&out[kd].key!==cy.key&&!TR.sess?.[k]){const src=out[kd];out[kd]={...session(cy.key,ph,ctxFor(kd,k)),carry:src.key};out[kd].title=(src.key==='CARDIO'?'Tập bù (thay cardio): ':'Ưu tiên bù: ')+out[kd].title;if(cy.light)out[kd].items=out[kd].items.map(it=>({...it,sets:Math.max(2,it.sets-1)}))}
  const snap=TR.sess?.[k];if(snap&&snap.s&&(days.includes(kd)||out[kd]?.makeup))out[kd]={...snap.s,items:snap.s.items.map(it=>it.light||!LOAD[it.id]?it:{...it,kg:TR.loads?.[it.id]??it.kg})};
  return{map:out,warn,ph};
 }
@@ -1058,6 +1058,11 @@ function nextLoad(ex,e,d){
 }
 
 /* ================= VẼ: HÔM NAY & LỊCH TẬP ================= */
+function isStr(k,ex){if(k===ex)return false;const s=weekPlan(k).map[pd(k).getDay()];return !!(s&&s.key!=='CARDIO'&&!TR.skip?.[k])}
+function fillDay(tk,allowRest){let soft=null;for(let i=1;i<=3;i++){const k=addD(tk,i);const s=weekPlan(k).map[pd(k).getDay()];if(s&&s.key!=='CARDIO')break;if(!(s||allowRest)||TR.done?.[k]||TR.cardio?.[k])continue;const adj=isStr(addD(k,-1),tk)||isStr(addD(k,1),tk);if(!adj)return {k,cardio:!!s};if(!soft&&s&&!isStr(addD(k,-1),tk))soft={k,cardio:true,light:1}}return soft}
+function planCarry(tk,s){if(P.carry?.from===tk)return;const fc=fillDay(tk,false);if(fc){P.carry={key:s.key,on:fc.k,from:tk,cardio:1,light:fc.light||0};changed();return}
+ const split=['UP','LOW','PUSH','PULL','LEGS'].includes(s.key);if(!split)return;let restWk=false;for(let i=1;i<=6;i++){const k2=addD(tk,i);if(monOf(k2)!==monOf(tk))break;if(weekPlan(k2).map[pd(k2).getDay()]?.key===s.key)restWk=true}
+ if(!restWk){for(let i=1;i<=7;i++){const k2=addD(tk,i);const s2=weekPlan(k2).map[pd(k2).getDay()];if(s2&&s2.key!=='CARDIO'){P.carry={key:s.key,on:k2,from:tk};changed();return}}}}
 let skipAsk=null;const SKW=[['ban','Bận'],['met','Mệt, ngủ ít'],['om','Ốm'],['dau','Đau, chấn thương'],['khac','Lý do khác']];
 let WIP=null; // buổi đang ghi: {date,key,ex:{id:{kg,reps[],done[],pain}}}
 const rr=r=>r[0]===r[1]?r[0]:r[0]+'–'+r[1];
@@ -1123,6 +1128,7 @@ function weekStrip(plan){
   return `<div class="wd ${s?(s.key==='CARDIO'?'cardio':'train'):''} ${d===td?'today':''}"><b>${DOW[d]}</b>${s?esc(s.key==='CARDIO'?'Cardio':s.title.split(':')[0]):'Nghỉ'}${done?'<i aria-label="Đã tập">✓</i>':''}</div>`}).join('');
 }
 function renderAll(){
+ {const tk=today(),sk=TR.skip?.[tk];if(sk&&!sk.to&&!sk.cz&&!TR.done?.[tk]){sk.cz=1;planCarry(tk,{key:sk.key,title:sk.title});store.set('train',TR).catch(()=>{})}}
  const W=weekPlan(),plan=W.map,ph=W.ph,nu=nutrition(),td=new Date().getDay(),s=plan[td];
  const now=new Date();const tk=today();const doneToday=TR.done?.[tk]||TR.sess?.[tk]||TR.cardio?.[tk];
  $('tDate').textContent=DOWF[td]+', '+now.getDate()+'/'+(now.getMonth()+1);
@@ -1141,7 +1147,7 @@ function renderAll(){
  if(live&&s)s.items.forEach(it=>{const w=WIP.ex[it.id];if(!w||(!w.st&&!w.done.some(Boolean)&&!w.reps.some(x=>x!=null)&&!w.kgEdit))WIP.ex[it.id]={...newW(it),det:!!w?.det}});
  $('tList').innerHTML=(painNow()?`<li class="wu" data-test="pain-mode"><span><b>Đang tránh bài dùng nhiều ${PAIN[P.pain.area].n}</b> <span class="small mute">đến ${vnD(P.pain.until)}</span><br><button class="link" type="button" id="wPainOff">Hết đau rồi, tập lại bình thường</button></span><span></span></li>`:'')+(pendY?`<li class="wu" data-test="pending-yesterday"><span><b>Buổi tập tối qua chưa lưu</b><br><span class="small mute">Bạn đã tích ${Object.values(WIP.ex).filter(w=>w&&(w.st||w.done?.some(Boolean))).length} bài trước nửa đêm.</span><span class="row" style="margin-top:8px"><button class="btn" type="button" id="wSaveY">Lưu buổi tối qua</button><button class="btn ghost" type="button" id="wDropY">Bỏ</button></span></span><span></span></li>`:'')+(s?exRows(s,live,true):restRows());
  const skT=TR.skip?.[tk];
- const skipUI=skipAsk&&s&&!doneToday?(()=>{const nx=[1,2,3].map(i=>addD(tk,i)).find(k=>!weekPlan(k).map[pd(k).getDay()]);return `<div class="note" data-test="skip-day-box" style="width:100%"><b>Hôm nay không tập “${esc(s.title)}”</b><br><span class="small">Vì sao?</span><div class="mini" role="group" aria-label="Lý do">${SKW.map(([k,n])=>`<button type="button" data-skw="${k}" aria-pressed="${skipAsk.why===k}">${n}</button>`).join('')}</div>${skipAsk.why==='om'?'<p class="small" style="margin:6px 0 0">Ốm thì nghỉ hẳn, uống đủ nước, ngủ nhiều. Khỏi hẳn rồi mới tập lại, không cần tập bù.</p>':''}<div class="row" style="margin-top:8px">${nx&&skipAsk.why!=='om'?`<button class="btn" type="button" id="skMove" data-to="${nx}" data-test="skip-move">Dời sang ${esc(DOWF[pd(nx).getDay()].toLowerCase())}</button>`:''}<button class="btn ${nx&&skipAsk.why!=='om'?'ghost':''}" type="button" id="skDrop" data-test="skip-drop">Bỏ buổi này</button><button class="btn ghost" type="button" id="skCancel">Thôi, vẫn tập</button></div>${nx?'':'<p class="small mute" style="margin:6px 0 0">3 ngày tới đều là ngày tập nên không dời được; buổi tiếp theo app tự tính tiếp.</p>'}</div>`})():'';
+ const skipUI=skipAsk&&s&&!doneToday?(()=>{const nf=fillDay(tk,true);const nx=nf?.k;return `<div class="note" data-test="skip-day-box" style="width:100%"><b>Hôm nay không tập “${esc(s.title)}”</b><br><span class="small">Vì sao?</span><div class="mini" role="group" aria-label="Lý do">${SKW.map(([k,n])=>`<button type="button" data-skw="${k}" aria-pressed="${skipAsk.why===k}">${n}</button>`).join('')}</div>${skipAsk.why==='om'?'<p class="small" style="margin:6px 0 0">Ốm thì nghỉ hẳn, uống đủ nước, ngủ nhiều. Khỏi hẳn rồi mới tập lại, không cần tập bù.</p>':''}<div class="row" style="margin-top:8px">${nx&&skipAsk.why!=='om'?`<button class="btn" type="button" id="skMove" data-to="${nx}" data-test="skip-move">Dời sang ${esc(DOWF[pd(nx).getDay()].toLowerCase())}${nf.cardio?' (thay buổi cardio'+(nf.light?', nhẹ hơn':'')+')':''}</button>`:''}<button class="btn ${nx&&skipAsk.why!=='om'?'ghost':''}" type="button" id="skDrop" data-test="skip-drop">Bỏ buổi này</button><button class="btn ghost" type="button" id="skCancel">Thôi, vẫn tập</button></div>${nx?'':'<p class="small mute" style="margin:6px 0 0">3 ngày tới không có chỗ dời mà không bị 2 ngày tạ liền nhau; buổi tiếp theo app tự tính tiếp.</p>'}</div>`})():'';
  $('tActs').innerHTML=skipUI||(skT&&!s&&!doneToday?`<p class="small" style="margin:0" data-test="skipped">Đã bỏ buổi “${esc(skT.title)}”${skT.to?` · dời sang ${esc(DOWF[pd(skT.to).getDay()].toLowerCase())}`:''}. Mức tạ giữ nguyên cho buổi sau.</p><button class="btn ghost" type="button" id="skUndo">Hoàn tác, hôm nay vẫn tập</button>`:'')+(live&&s&&s.items.some(it=>!WIP.ex[it.id]?.det&&WIP.ex[it.id]?.st!=='skip')?'<button class="btn ghost" id="wStart" type="button">Ghi chi tiết từng hiệp</button>':'')+(s&&!doneToday&&!anyMarked()?`<button class="btn ghost" id="wHome" type="button" data-test="home-toggle">${s.home?'Hôm nay tập ở phòng gym':'Hôm nay tập ở nhà'}</button>`:'')+(s&&!doneToday?`<button class="btn ghost" id="wSkipDay" type="button" data-test="skip-day">Hôm nay không tập</button>`:'')+(s&&!doneToday&&anyMarked()&&live?`<p class="small mute" style="margin:0">Muốn đổi sang tập ở ${s.home?'phòng gym':'nhà'}? Bấm "Xoá đánh dấu" ở dưới trước, vì bài sẽ đổi.</p>`:'');
  document.querySelectorAll('.lgdL').forEach(u=>{if(!u.childElementCount)u.innerHTML=LEGEND.map(x=>`<li>${x}</li>`).join('')});
  renderGym();
@@ -1183,8 +1189,7 @@ document.addEventListener('click',e=>{
  if(t.id==='skCancel'){skipAsk=null;renderAll();return}
  if(t.id==='skMove'||t.id==='skDrop'){const tk=today();const s=todaySession();if(!s){skipAsk=null;renderAll();return}const to=t.id==='skMove'?t.dataset.to:null;
   TR.skip=TR.skip||{};TR.skip[tk]={key:s.key,title:s.title,why:skipAsk?.why||null,to};const sk=Object.keys(TR.skip).sort();if(sk.length>120)sk.slice(0,sk.length-120).forEach(k=>delete TR.skip[k]);
-  if(to){P.makeup={date:to,from:tk};changed()}else{const split=['UP','LOW','PUSH','PULL','LEGS'].includes(s.key);let restWk=false;for(let i=1;i<=6;i++){const k2=addD(tk,i);if(monOf(k2)!==monOf(tk))break;if(weekPlan(k2).map[pd(k2).getDay()]?.key===s.key)restWk=true}
-   if(split&&!restWk){let on=null;for(let i=1;i<=7;i++){const k2=addD(tk,i);const s2=weekPlan(k2).map[pd(k2).getDay()];if(s2&&s2.key!=='CARDIO'){on=k2;break}}if(on){P.carry={key:s.key,on,from:tk};changed()}}}
+  if(to){P.makeup={date:to,from:tk,light:fillDay(tk,true)?.light||0};changed()}else planCarry(tk,s);
   const prevW=WIP;WIP=null;try{localStorage.removeItem('gymapp.wip')}catch{}skipAsk=null;
   store.set('train',TR).catch(()=>toast('⚠ Chưa lưu được: bộ nhớ đầy'));renderAll();
   toast(to?'✓ Đã dời buổi sang '+DOWF[pd(to).getDay()].toLowerCase()+'. Hôm nay nghỉ.':'✓ Đã bỏ buổi hôm nay. Mức tạ giữ nguyên.','Hoàn tác',()=>{delete TR.skip[tk];if(P.makeup?.from===tk){P.makeup=null;changed()}if(P.carry?.from===tk){P.carry=null;changed()}WIP=prevW;saveWip();store.set('train',TR).catch(()=>{});renderAll()});
@@ -1975,7 +1980,7 @@ function ptSave(){try{localStorage.setItem('gymapp.pt',JSON.stringify(PT))}catch
 function skipsIn(n){const tk=today();let c=0;for(let i=0;i<n;i++)if(TR.skip?.[addD(tk,-i)])c++;return c}
 function ptRules(){const out=[];const tk=today();const sk=skipsIn(14);const g=goalNow();const n=P.days.length;
  const sT=TR.skip?.[tk];if(sT&&!TR.done?.[tk]){if(sT.to)out.push({t:`Buổi “${sT.title}” dời sang ${DOWF[pd(sT.to).getDay()].toLowerCase()}, bài và mức tạ giữ nguyên.`});
-  else if(P.carry?.from===tk)out.push({t:`Buổi tới (${DOWF[pd(P.carry.on).getDay()].toLowerCase()}) ưu tiên tập bù nhóm cơ vừa bỏ, để không nhóm cơ nào bị bỏ quá 1 tuần.`});
+  else if(P.carry?.from===tk)out.push({t:P.carry.cardio?`Buổi cardio ${DOWF[pd(P.carry.on).getDay()].toLowerCase()} đổi thành buổi tạ bù “${sT.title}”, để tuần này vẫn đủ buổi tạ.`+(P.carry.light?' Hôm sau cũng tập tạ nên buổi bù bớt 1 hiệp mỗi bài.':''):`Buổi tới (${DOWF[pd(P.carry.on).getDay()].toLowerCase()}) ưu tiên tập bù nhóm cơ vừa bỏ, để không nhóm cơ nào bị bỏ quá 1 tuần.`});
   else out.push({t:'Buổi bỏ hôm nay không cần tập bù: các buổi còn lại trong tuần vẫn tập đủ các nhóm cơ.'});
   if((P.goal==='giam'||P.goal==='recomp')&&sT.why!=='om')out.push({t:'Hôm nay đốt ít hơn ngày tập, nên calo hôm nay đã giảm 150 kcal. Đi bộ 30 phút thì bù được phần này.'});}
  if(sk>=3&&n>3)out.push({t:`Bạn đã bỏ ${sk} buổi trong 2 tuần. Tập ${n-1} buổi/tuần mà đều đặn thì hiệu quả hơn ${n} buổi mà hay bỏ.`,act:{loai:'so_buoi',gia_tri:n-1}});
