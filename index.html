@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gym của tôi</title>
+<title>Gym support</title>
 <meta name="claude:search" content="Ứng dụng tập gym cá nhân: lịch tập theo giai đoạn từ mới tập đến lâu năm, mức tạ gợi ý và tự tăng tạ sau mỗi buổi, đồng hồ nghỉ giữa hiệp. Có thư viện hướng dẫn máy tập kèm video, chụp ảnh bữa ăn để ước tính calo, nhật ký và biểu đồ calo theo ngày, gợi ý calo cho các bữa còn lại, nhắc lịch tập qua Google Calendar. Giống app huấn luyện viên cá nhân kết hợp nhật ký dinh dưỡng.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -275,7 +275,7 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
 <body>
 <header>
   <div class="wrap">
-    <div class="hd"><h1>Gym của tôi</h1><p>Lịch tập theo giai đoạn, mức tạ, calo và nhắc nhở</p><a class="me" id="hdMe" href="#me" aria-label="Hồ sơ và cài đặt" data-test="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a></div>
+    <div class="hd"><h1>Gym support</h1><p>Lịch tập theo giai đoạn, mức tạ, calo và nhắc nhở</p><a class="me" id="hdMe" href="#me" aria-label="Hồ sơ và cài đặt" data-test="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a></div>
     <nav aria-label="Mục">
       <a href="#today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/></svg>Hôm nay</a><a href="#plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Lịch tập</a><a href="#machines"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.5M12 17h.01"/></svg>Máy tập</a><a href="#food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4.5 3v5a2.5 2.5 0 0 0 5 0V3M17.5 21V3c-2 1-3.5 3.5-3.5 7v3h3.5"/></svg>Ăn uống</a>
     </nav>
@@ -1319,7 +1319,7 @@ function renderMe(){const g=GOALS.find(x=>x[0]===P.goal);$('meSum').textContent=
 $('sSnd').onchange=e=>{P.snd=e.target.checked;changed();toast('✓ Đã lưu');if(P.snd){ensureAudio();beep()}};
 if(!('vibrate' in navigator))$('sVibL').hidden=true;
 $('sVib').onchange=e=>{P.vib=e.target.checked;changed();toast('✓ Đã lưu');try{P.vib&&navigator.vibrate(150)}catch(e){}};
-$('sExport').onclick=async()=>{$('sSt').innerHTML='<span class="spin"></span> Đang gom dữ liệu…';const out={app:'Gym của tôi',at:new Date().toISOString(),profile:P,train:TR,reminder:REM,days:{}};
+$('sExport').onclick=async()=>{$('sSt').innerHTML='<span class="spin"></span> Đang gom dữ liệu…';const out={app:'Gym support',at:new Date().toISOString(),profile:P,train:TR,reminder:REM,days:{}};
  for(let i=0;i<120;i++){const d=new Date();d.setDate(d.getDate()-i);const k=ymd(d);try{const v=await store.get('day:'+k);if(v&&((v.meals||[]).length||v.kg||v.weight||v.burn))out.days[k]=v}catch{}}
  let dl=null;try{dl=await window.claude?.use?.('downloads')}catch{}
  if(!dl){$('sSt').textContent='Chỗ bạn đang mở app không cho tải file xuống. Mở app trong Claude để tải.';return}
@@ -1933,12 +1933,12 @@ function calEvents(){const out=[];const now=new Date();
  for(let i=0;i<14;i++){const d0=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);const k=ymd(d0),wd=d0.getDay();if(!P.days.includes(wd))continue;
   const s=weekPlan(k).map[wd];if(!s)continue;if(TR.done?.[k])continue;const [hh,mm]=tOf(wd).split(':').map(Number);const st=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate(),hh,mm);if(st<=now)continue;
   const en=new Date(st.getTime()+P.min*60000);
-  const desc=[`Buổi tập ${P.min} phút: ${s.title}`,'',`Khởi động: ${MM[s.warm.m].n} ${s.warm.min} phút`,...s.items.map((it,k2)=>`${k2+1}. ${EX[it.id][0]}: ${it.sets} hiệp × ${rr(it.reps)} lần, ${fmtLoad(it.id,it.kg)} (nghỉ ${it.rest} giây)`),s.cardio?`Cardio: ${MM[s.cardio.m].n} ${s.cardio.min} phút`:'',`Giãn cơ ${s.cool} phút`,'','Mức tạ mới nhất xem trong app Gym của tôi.'].filter(x=>x!=='').join('\n');
+  const desc=[`Buổi tập ${P.min} phút: ${s.title}`,'',`Khởi động: ${MM[s.warm.m].n} ${s.warm.min} phút`,...s.items.map((it,k2)=>`${k2+1}. ${EX[it.id][0]}: ${it.sets} hiệp × ${rr(it.reps)} lần, ${fmtLoad(it.id,it.kg)} (nghỉ ${it.rest} giây)`),s.cardio?`Cardio: ${MM[s.cardio.m].n} ${s.cardio.min} phút`:'',`Giãn cơ ${s.cool} phút`,'','Mức tạ mới nhất xem trong app Gym support.'].filter(x=>x!=='').join('\n');
   out.push({title:'Tập gym: '+s.title,st,en,desc,rem:[P.before]});
   if(P.preRemind){const ps=new Date(st.getTime()-90*60000);if(ps>now)out.push({pre:1,title:'Ăn nhẹ trước tập',st:ps,en:new Date(ps.getTime()+15*60000),desc:'Bữa nhẹ nhiều tinh bột, ít béo: chuối + sữa, khoai lang, bánh mì. 90 phút sau là giờ tập '+tOf(wd)+'.',rem:[0]})}}
  return out.sort((a,b)=>a.st-b.st)}
 function icsText(evs){const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');const e=s=>String(s).replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
- const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gym cua toi//VI','CALSCALE:GREGORIAN'];
+ const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Gym support//VI','CALSCALE:GREGORIAN'];
  evs.forEach((v,i)=>{L.push('BEGIN:VEVENT','UID:gym-'+z(v.st)+'-'+i+'@gym-app','DTSTAMP:'+z(new Date()),'DTSTART:'+z(v.st),'DTEND:'+z(v.en),'SUMMARY:'+e(v.title),'DESCRIPTION:'+e(v.desc));for(const m of v.rem)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+e(v.title),'TRIGGER:-PT'+m+'M','END:VALARM');L.push('END:VEVENT')});
  L.push('END:VCALENDAR');return L.join('\r\n')}
 $('rIcs').onclick=()=>{if(!P.days.length){$('rSt').textContent='Hãy chọn ít nhất một ngày tập ở mục Hồ sơ.';return}const evs=calEvents();if(!evs.length){$('rSt').textContent='Không còn buổi tập nào trong 2 tuần tới.';return}
