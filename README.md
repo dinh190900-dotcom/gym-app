@@ -13,12 +13,13 @@ App hướng dẫn tập gym và theo dõi ăn uống, tối ưu cho điện tho
 ## Lưu ý khi mở ngoài Claude
 Trên GitHub Pages, dữ liệu lưu trong trình duyệt của máy (localStorage). Nhắc lịch qua Google Calendar chỉ chạy khi mở app trong Claude.
 
-**AI phân tích ảnh (bữa ăn, máy tập):** vào 👤 → Cài đặt hệ thống → "AI phân tích ảnh", nhập khoá API Claude (tạo ở https://console.anthropic.com → API Keys, trả phí theo lượt). Khoá chỉ lưu trong trình duyệt của máy đó và chỉ gửi tới api.anthropic.com. Nên đặt giới hạn chi tiêu cho khoá.
+**AI phân tích ảnh (bữa ăn, máy tập)** chỉ có khi mở app trong Claude (dùng gói Claude của bạn, không trả thêm phí). Bản GitHub không có AI; vẫn dùng được Thêm nhanh món và mọi phần tập luyện.
 
 ## Kiểm thử
 ```
-cd tests/e2e && node e2e.js            # 83 test hành trình người dùng (Playwright)
-cd tests/e2e && node ai_key.js         # luồng khoá API (giả lập thư viện Claude)
+cd tests/e2e && node e2e.js            # 87 test hành trình người dùng (Playwright)
+E2E_HTML=$PWD/index.html node tests/round5/tester1/t1.js   # vòng 5: tập luyện
+E2E_HTML=$PWD/index.html node tests/round5/tester2/t2.js   # vòng 5: ăn uống + hệ thống
 cd tests/bench && node bench.js ../../index.html --name local
 ```
 

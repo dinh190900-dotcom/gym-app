@@ -320,7 +320,7 @@ const ymd = d => d.toISOString().slice(0, 10);
     t.ok(!(tr.capAdj < 0), 'capAdj bị giảm: ' + tr.capAdj);
     const pats = pl.items.slice(-2).map(i => i.pat);
     t.ok(pats.every(x => (tr.carry || []).includes(x)), 'carry thiếu: ' + JSON.stringify(tr.carry));
-    t.ok(/Bài chưa tập được xếp (lên đầu|ngay sau các bài chính)/.test(await txt(p, '#tFinish')), 'không báo xếp lên đầu');
+    t.ok(/Bài chưa tập được xếp (lên đầu|ngay sau các bài chính)|Bài chưa tập \(.*\) được xếp lên trước ở buổi/.test(await txt(p, '#tFinish')), 'không báo xếp lên đầu');
     // tìm buổi kế tiếp có cùng nhóm (pattern)
     let found = null;
     for (const d of ['2026-12-23', '2026-12-25', '2026-12-28']) {
@@ -884,7 +884,7 @@ const ymd = d => d.toISOString().slice(0, 10);
     t.ok(ms.length === 2 && (ms[0] || {}).name === 'Phở bò tái', 'Hoàn tác xoá: ' + ms.map(m => m.name));
     await p.locator('[data-test=edit-meal]').nth(1).click(); // v mới: sửa giờ nằm trong hộp Sửa
     const id2 = await p.getAttribute('[data-test=meal-edit] [data-mt]', 'data-mt');
-    await p.fill(`[data-mt="${id2}"]`, '07:00'); await p.dispatchEvent(`[data-mt="${id2}"]`, 'change'); await p.waitForTimeout(200);
+    await p.fill(`[data-mt="${id2}"]`, '07:00'); await p.dispatchEvent(`[data-mt="${id2}"]`, 'change'); await p.click('[data-test=save-edit]'); await p.waitForTimeout(200);
     ms = await meals(p); t.ok((ms[0] || {}).name === 'Bún chả' && /Bữa sáng/.test((ms[0] || {}).slot), 'đổi giờ: ' + JSON.stringify(ms.map(m => [m.name, m.at, m.slot])));
     await reload(p); await nav(p, 'food'); await p.waitForSelector('[data-test=meal]', { timeout: 2500 }).catch(() => {}); await p.waitForTimeout(100); ms = await meals(p);
     if (!ms.length) { const dbg = await ev(p, () => ({ db: Object.keys(JSON.parse(localStorage.getItem('__mockdb') || '{}')), seeded: localStorage.getItem('__mockseeded'), ss: Object.keys(sessionStorage), ls: Object.keys(localStorage), fDay: document.getElementById('fDay').value, html: document.getElementById('fMeals').textContent.slice(0, 80), use: __mock.use })); t.note('DBG ' + JSON.stringify(dbg)); }
@@ -916,6 +916,8 @@ const ymd = d => d.toISOString().slice(0, 10);
     t.ok(new RegExp('^900\\s*/').test(await txt(p, '#fSum')), 'fSum ' + await txt(p, '#fSum'));
     await nav(p, 'today'); t.ok(/Đã ăn 900/.test(await txt(p, '#tKcalTxt')), 'tKcalTxt: ' + await txt(p, '#tKcalTxt'));
     await nav(p, 'food'); await p.click('#qAdd'); await p.waitForTimeout(150);
+    t.ok((await meals(p)).length === 1, 'bấm đúp (trong 1,2 giây) không được tạo bữa thứ 2');
+    await p.waitForTimeout(1300); await p.click('#qAdd'); await p.waitForTimeout(150);
     t.ok((await meals(p)).length === 2, 'thêm lần 2');
     await undo(p);
     t.ok((await meals(p)).length === 1, 'Hoàn tác thêm nhanh không xoá: ' + (await meals(p)).length);
@@ -1190,7 +1192,7 @@ const ymd = d => d.toISOString().slice(0, 10);
     const p = await page(t, { mock: { mode: 'null' }, ls: prof() }); await open(p);
     t.ok(/Toàn thân/.test(await txt(p, '#tTitle')), 'Hôm nay không chạy');
     await nav(p, 'food'); await p.setInputFiles('#fFile', fileOf()); await p.waitForTimeout(300);
-    t.ok(await p.isDisabled('#fGo') && /chưa sẵn sàng/.test(await txt(p, '#fSt')), 'fSt: ' + await txt(p, '#fSt'));
+    t.ok(await p.isDisabled('#fGo') && /chưa sẵn sàng|chỉ có khi mở app trong Claude/.test(await txt(p, '#fSt')), 'fSt: ' + await txt(p, '#fSt'));
     await p.click('section[data-view=food] details:has(#qFood) > summary'); await p.click('#qAdd'); await p.waitForTimeout(150);
     t.ok((await meals(p)).length === 1, 'thêm nhanh không chạy');
     await reload(p); await nav(p, 'food'); await p.waitForSelector('[data-test=meal]', { timeout: 2500 }).catch(() => {}); await p.waitForTimeout(100); t.ok((await meals(p)).length === 1, 'không lưu localStorage');
