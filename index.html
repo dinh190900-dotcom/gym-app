@@ -99,7 +99,7 @@ ol.ex>li.wu::before{content:"";width:6px;height:6px;min-width:6px;margin:10px 9p
 ol.ex>li.ck::before{display:none}
 ol.ex>li.wu.fin2>span:not(.sets){opacity:.75}
 .burn{margin-top:10px}.burn summary{min-height:44px;display:flex;align-items:center;color:var(--redink);font-weight:600;cursor:pointer}
-.wrapseg{flex-wrap:wrap;gap:6px;margin-top:6px}.wrapseg button{min-width:56px;min-height:44px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tag{min-height:44px;padding:6px 12px;border-radius:22px;border:1.5px solid var(--red);background:var(--soft);color:var(--ink);font-weight:600}
 .wmin{width:64px;min-height:44px;font-size:16px;padding:6px 8px;text-align:center}
 .ckb{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:15px;display:grid;place-items:center;padding:0;align-self:center;color:var(--mute)}
 .ckb.on{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#04201a)}.ckb.sk{background:var(--shade);border-color:var(--shade);color:var(--ink)}
@@ -399,9 +399,9 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
       <h3 style="margin-top:16px">Dụng cụ bạn có ở nhà</h3>
       <div class="seg" id="homeE" style="margin-top:8px"></div>
       <p class="small mute" style="margin:8px 0 0">Ghế chắc chắn: luôn tính là có (dùng cho bài ghế, bước lên ghế).</p>
-      <div style="margin-top:12px" data-test="home-weights"><b class="small">Tạ đơn của tôi, theo đôi (mỗi tay 1 quả)</b><div class="seg wrapseg" id="dbPairs" role="group" aria-label="Tạ đơn theo đôi"></div>
-       <b class="small" style="display:block;margin-top:10px">Kettlebell hoặc tạ lẻ (chỉ có 1 quả)</b><div class="seg wrapseg" id="dbOne" role="group" aria-label="Kettlebell hoặc tạ lẻ"></div>
-       <p class="small mute" style="margin:6px 0 0">Bấm để chọn mức bạn có, bấm lại để bỏ. Bài cần 2 tay cầm 2 quả chỉ dùng tạ theo đôi. Tạ nhẹ hơn mức gợi ý thì tăng số lần (15–20 lần).</p></div>
+      <div style="margin-top:12px" data-test="home-weights"><label for="dbPairsSel" class="small"><b>Tạ đơn của tôi, theo đôi (mỗi tay 1 quả)</b></label><select id="dbPairsSel" data-dbsel="dbPairs"></select><div class="tags" id="dbPairs"></div>
+       <label for="dbOneSel" class="small" style="display:block;margin-top:10px"><b>Kettlebell hoặc tạ lẻ (chỉ có 1 quả)</b></label><select id="dbOneSel" data-dbsel="dbOne"></select><div class="tags" id="dbOne"></div>
+       <p class="small mute" style="margin:6px 0 0">Chọn từng mức bạn có trong danh sách; bấm ✕ để bỏ. Bài cần 2 tay cầm 2 quả chỉ dùng tạ theo đôi. Tạ nhẹ hơn mức gợi ý thì tăng số lần (15–20 lần).</p></div>
       <p class="note small" style="margin-top:12px">Buổi tập ở nhà ưu tiên <b>cardio và tạ nhẹ</b>: tối đa 4 bài tạ, 12–15 lần mỗi hiệp với khoảng 80% mức tạ ở phòng tập (tạ nhẹ hơn thì 15–20 lần), nghỉ ngắn, rồi ít nhất 15 phút cardio không cần máy. Không có thanh đòn hay máy thì app tự chọn bài tạ đơn, ghế và thảm.</p>
       </div>
     </div>
@@ -1360,7 +1360,7 @@ function pickSwap(pat,id,mode,day){
 function renderGym(){
  const g=P.gym||GYM_MACH;$('gymN').textContent='('+g.length+'/'+GYM_MACH.length+')';
  $('gymM').innerHTML=GYM_MACH.map(id=>`<button type="button" class="tile" data-v="${id}" aria-pressed="${g.includes(id)}">${mPic(id)}<span>${esc(MM[id].n)}</span></button>`).join('');
- segBtns($('gymE'),EQ.filter(e=>e[0]!=='mat'),P.gymEq||[],true);segBtns($('homeE'),EQ,P.homeEq||[],true);dbMig();for(const [id,arr] of [['dbPairs',P.dbPairs],['dbOne',P.dbOne]])$(id).innerHTML=KGS.map(k=>`<button type="button" data-dbk="${id}|${k}" aria-pressed="${arr.includes(k)}">${k} kg</button>`).join('');
+ segBtns($('gymE'),EQ.filter(e=>e[0]!=='mat'),P.gymEq||[],true);segBtns($('homeE'),EQ,P.homeEq||[],true);dbMig();for(const [id,arr] of [['dbPairs',P.dbPairs],['dbOne',P.dbOne]]){$(id).innerHTML=arr.length?arr.map(k=>`<button type="button" class="tag" data-dbk="${id}|${k}" aria-label="Bỏ ${k} kg">${String(k).replace('.',',')} kg ✕</button>`).join(''):'<span class="small mute">Chưa chọn</span>';$(id+'Sel').innerHTML='<option value="">＋ Thêm mức kg…</option>'+KGS.filter(k=>!arr.includes(k)).map(k=>`<option value="${k}">${k} kg</option>`).join('')}
  $('locGym').hidden=LOCV!=='gym';$('locHome').hidden=LOCV!=='home';segBtns($('locTab'),[['gym','Phòng tập'],['home','Ở nhà']],LOCV);
  $('pLoc').innerHTML=P.days.length?ORDER.filter(d=>P.days.includes(d)).map(d=>{const h=(P.homeDays||[]).includes(d);return `<div class="lr"><b>${DOWF[d]}</b><div class="seg"><button type="button" data-loc="${d}|gym" aria-pressed="${!h}">Phòng tập</button><button type="button" data-loc="${d}|home" aria-pressed="${h}">Ở nhà</button></div></div>`}).join(''):'<span class="small mute">Chọn ngày tập ở trên trước.</span>';
  const nm=id=>id?esc(EX[id][0]):'<span class="mute">bỏ qua (thiếu dụng cụ)</span>';
@@ -1373,6 +1373,7 @@ $('gymM').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
  toast((P.gym.includes(id)?'Đã thêm: ':'Đã bỏ: ')+MM[id].n,'Hoàn tác',()=>{P.gym=old;changed();renderMachines()})});
 document.querySelector('.jump').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(b)$(b.dataset.jump).scrollIntoView({behavior:'smooth',block:'start'})});
 $('gymE').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.gymEq=togArr(P.gymEq||[],b.dataset.v);changed()});
+document.addEventListener('change',e=>{const s=e.target.closest?.('[data-dbsel]');if(!s||!s.value)return;const id=s.dataset.dbsel,n=+s.value;dbMig();if(!P[id].includes(n)){P[id].push(n);P[id].sort((x,y)=>x-y)}P.dbKg='';P.homeEq=[...new Set([...(P.homeEq||[]),id==='dbPairs'?'db':'kb'])];changed();toast('✓ Đã thêm '+n+' kg')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dbk]');if(!b)return;const [id,k]=b.dataset.dbk.split('|');dbMig();const a=P[id];const n=+k;const i=a.indexOf(n);if(i>=0)a.splice(i,1);else a.push(n);a.sort((x,y)=>x-y);P.dbKg='';if(P.dbPairs.length||P.dbOne.length){P.homeEq=[...new Set([...(P.homeEq||[]),...(P.dbPairs.length?['db']:[]),...(P.dbOne.length?['kb']:[])])]}changed()});
 $('homeE').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.homeEq=togArr(P.homeEq||[],b.dataset.v);P.homeEqSet=true;changed()});
 let LOCV='gym';
