@@ -97,6 +97,7 @@ ol.ex>li{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,max-cont
 ol.ex>li::before{counter-increment:e;content:counter(e);width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--redink);display:grid;place-items:center;font-weight:700;font-size:14px}
 ol.ex>li.wu::before{content:"";width:6px;height:6px;min-width:6px;margin:10px 9px 0;background:var(--sea2);border:0;border-radius:50%;counter-increment:none}
 ol.ex>li.ck::before{display:none}
+ol.ex>li.wu.fin2>span:not(.sets){opacity:.75}
 .ckb{width:40px;height:40px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:15px;display:grid;place-items:center;padding:0;align-self:center;color:var(--mute)}
 .ckb.on{background:var(--ok);border-color:var(--ok);color:#fff}.ckb.sk{background:var(--shade);border-color:var(--shade);color:var(--ink)}
 ol.ex>li.skip .nm{text-decoration:line-through}
@@ -1026,9 +1027,13 @@ function nextLoad(ex,e,d){
 /* ================= VẼ: HÔM NAY & LỊCH TẬP ================= */
 let WIP=null; // buổi đang ghi: {date,key,ex:{id:{kg,reps[],done[],pain}}}
 const rr=r=>r[0]===r[1]?r[0]:r[0]+'–'+r[1];
-function exRows(s,live){
+let WU=null;
+function wuCur(){if(!WU||WU.date!==today()){try{WU=JSON.parse(localStorage.getItem('gymapp.wu')||'null')}catch{WU=null}if(!WU||WU.date!==today()||typeof WU.d!=='object')WU={date:today(),d:{}}}return WU}
+function wuSave(){try{localStorage.setItem('gymapp.wu',JSON.stringify(WU))}catch{}}
+const wuLi=(tk,k,lab)=>{const on=tk&&wuCur().d[k];return `<li class="wu${tk?' ck':''}${on?' fin2':''}">${tk?`<button type="button" class="ckb ${on?'on':''}" data-wck="${k}" aria-pressed="${!!on}" aria-label="Đã xong ${lab}" data-test="wu-check">${on?'✓':''}</button>`:''}`};
+function exRows(s,live,tk){
  const r=[];const ck=live&&WIP;
- r.push(`<li class="wu"><span><button class="link" data-m="${s.warm.m}">Khởi động: ${esc(MM[s.warm.m].n)}</button><br><span class="mute small">nhịp nhẹ và 2 phút xoay khớp</span></span><span class="sets">${s.warm.min} phút</span></li>`);
+ r.push(`${wuLi(tk,'warm','khởi động')}<span><button class="link" data-m="${s.warm.m}">Khởi động: ${esc(MM[s.warm.m].n)}</button><br><span class="mute small">nhịp nhẹ và 2 phút xoay khớp</span></span><span class="sets">${s.warm.min} phút</span></li>`);
  s.items.forEach(it=>{const e=EX[it.id];const w=live&&WIP?.ex?.[it.id];const allDone=w&&w.done.every(Boolean);const nt=loadNote(it.id,it.kg,it);const mach=e[1]&&MM[e[1]];
   const sub=(mach?MM[e[1]].n:reqOf(it.id)[0]==='none'?'Không cần dụng cụ':'Cần '+reqTxt(it.id))+(it.id!==it.pat?' · thay cho '+EX[it.pat][0]:'');
   const st=w&&w.st;
@@ -1041,8 +1046,8 @@ function exRows(s,live){
    <span class="small mute" style="flex-basis:100%">Ô trắng: số lần bạn làm được (để trống = đủ ${it.reps[1]}). Bấm ô số hiệp khi xong hiệp đó.</span>${w.reps.map((v,i)=>`<span class="setb ${w.done[i]?'done':''}"><input type="number" inputmode="numeric" aria-label="Số lần hiệp ${i+1}" placeholder="${it.reps[1]}" value="${v??''}" data-rep="${it.id}:${i}"><button type="button" data-set="${it.id}:${i}" aria-pressed="${!!w.done[i]}" aria-label="Xong hiệp ${i+1}">${w.done[i]?'✓':i+1}</button></span>`).join('')}
    <label class="pain"><input type="checkbox" data-pain="${it.id}" ${w.pain?'checked':''}> Đau khớp</label></div>`:''}</li>`)});
  if(s.miss&&s.miss.length)r.push(`<li class="wu"><span class="small mute">Bỏ qua vì thiếu dụng cụ: ${s.miss.map(p=>esc(EX[p][0])).join(', ')}. Thêm dụng cụ ở Hồ sơ › Dụng cụ ở nơi tập.</span><span></span></li>`);
- if(s.cardio)r.push(`<li class="wu"><span><button class="link" data-m="${s.cardio.m}">Cardio: ${esc(MM[s.cardio.m].n)}</button><br><span class="mute small">${s.home?'đi bộ nhanh tại chỗ, bước lên xuống ghế, nhảy dây không dây · nhịp vừa, vẫn nói chuyện được':s.key==='CARDIO'?'nhịp vừa, vẫn nói chuyện được':'đi dốc hoặc nhịp đều'}</span></span><span class="sets">${s.cardio.min} phút</span></li>`);
- r.push(`<li class="wu"><span>Giãn cơ<br><span class="mute small">các nhóm cơ vừa tập</span></span><span class="sets">${s.cool} phút</span></li>`);
+ if(s.cardio)r.push(`${wuLi(tk,'cardio','cardio')}<span><button class="link" data-m="${s.cardio.m}">Cardio: ${esc(MM[s.cardio.m].n)}</button><br><span class="mute small">${s.home?'đi bộ nhanh tại chỗ, bước lên xuống ghế, nhảy dây không dây · nhịp vừa, vẫn nói chuyện được':s.key==='CARDIO'?'nhịp vừa, vẫn nói chuyện được':'đi dốc hoặc nhịp đều'}</span></span><span class="sets">${s.cardio.min} phút</span></li>`);
+ r.push(`${wuLi(tk,'cool','giãn cơ')}<span>Giãn cơ<br><span class="mute small">các nhóm cơ vừa tập</span></span><span class="sets">${s.cool} phút</span></li>`);
  return r.join('');
 }
 function renderRoad(){
@@ -1086,7 +1091,7 @@ function renderAll(){
  if(s&&s.items.length&&!doneToday&&!WIP)WIP={date:tk,key:s.key,ex:{}};
  const live=!!(WIP&&WIP.date===tk&&!doneToday);
  if(live&&s)s.items.forEach(it=>{const w=WIP.ex[it.id];if(!w||(!w.st&&!w.done.some(Boolean)&&!w.reps.some(x=>x!=null)&&!w.kgEdit))WIP.ex[it.id]={...newW(it),det:!!w?.det}});
- $('tList').innerHTML=s?exRows(s,live):'';
+ $('tList').innerHTML=s?exRows(s,live,true):'';
  $('tActs').innerHTML=(live&&s&&s.items.some(it=>!WIP.ex[it.id]?.det&&WIP.ex[it.id]?.st!=='skip')?'<button class="btn ghost" id="wStart" type="button">Ghi chi tiết từng hiệp</button>':'')+(s&&!doneToday&&!anyMarked()?`<button class="btn ghost" id="wHome" type="button" data-test="home-toggle">${s.home?'Hôm nay tập ở phòng gym':'Hôm nay tập ở nhà'}</button>`:(s&&!doneToday&&live?`<p class="small mute" style="margin:0">Muốn đổi sang tập ở ${s.home?'phòng gym':'nhà'}? Bấm "Xoá đánh dấu" ở dưới trước, vì bài sẽ đổi.</p>`:''));
  document.querySelectorAll('.lgdL').forEach(u=>{if(!u.childElementCount)u.innerHTML=LEGEND.map(x=>`<li>${x}</li>`).join('')});
  renderGym();
@@ -1134,8 +1139,9 @@ document.addEventListener('click',e=>{
  if(t.id==='capReset'){TR.capAdj=0;store.set('train',TR).catch(()=>{});renderAll();return}
  if(t.id==='wStart'){if(!WIP)return;Object.values(WIP.ex).forEach(w=>{if(w.st!=='skip')w.det=true});saveWip();ensureAudio();renderAll();return}
  if(t.id==='wCancel'){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='Bấm lần nữa để xoá';return}WIP=null;saveWip();stopTimer();renderAll();return}
+ const wk=t.closest('[data-wck]');if(wk){const c=wuCur();c.d[wk.dataset.wck]=!c.d[wk.dataset.wck];wuSave();renderAll();return}
  if(t.id==='wDone'){finishWorkout();return}
- if(t.id==='wCardio'){const d0=today();TR.cardio=TR.cardio||{};TR.cardio[d0]=1;const ck=Object.keys(TR.cardio).sort();if(ck.length>200)ck.slice(0,ck.length-200).forEach(k=>delete TR.cardio[k]);TR.lastMsg={date:d0,lines:['Đã ghi buổi cardio hôm nay. Cardio giúp tim phổi khoẻ và hồi phục tốt hơn cho buổi tạ sau.']};store.set('train',TR).catch(()=>{});renderAll();toast('Đã ghi buổi cardio','Hoàn tác',()=>{delete TR.cardio[d0];TR.lastMsg=null;store.set('train',TR).catch(()=>{});renderAll()});return}
+ if(t.id==='wCardio'){const d0=today();TR.cardio=TR.cardio||{};TR.cardio[d0]=1;const ck=Object.keys(TR.cardio).sort();if(ck.length>200)ck.slice(0,ck.length-200).forEach(k=>delete TR.cardio[k]);const wd=wuCur().d;TR.sess=TR.sess||{};TR.sess[d0]={key:'CARDIO',n:0,done:0,skip:[],wu:{...wd}};TR.lastMsg={date:d0,lines:['Đã ghi buổi cardio hôm nay'+(wd.warm||wd.cardio||wd.cool?' ('+[['warm','khởi động'],['cardio','cardio'],['cool','giãn cơ']].filter(([k])=>wd[k]).map(x=>x[1]).join(', ')+')':'')+'. Cardio giúp tim phổi khoẻ và hồi phục tốt hơn cho buổi tạ sau.']};store.set('train',TR).catch(()=>{});renderAll();toast('Đã ghi buổi cardio','Hoàn tác',()=>{delete TR.cardio[d0];if(TR.sess?.[d0]?.key==='CARDIO')delete TR.sess[d0];TR.lastMsg=null;store.set('train',TR).catch(()=>{});renderAll()});return}
  if(t.id==='wHome'){const s=todaySession();P.homeOnce={date:today(),home:!(s&&s.home)};changed();return}
  const sb=t.closest('[data-set]');
  if(sb&&WIP){const [ex,si]=sb.dataset.set.split(':');const i=+si;const w=WIP.ex[ex];if(!w)return;w.done[i]=!w.done[i];saveWip();ensureAudio();
@@ -1199,13 +1205,14 @@ async function finishWorkout(){
  const done=s.items.filter(it=>!skipped.includes(it.pat)).map(it=>it.pat);
  const nomP=s.items.filter(it=>{const w=WIP?.ex?.[it.id];return w&&w.st==='skip'&&w.why==='nomach'}).map(it=>it.pat);
  TR.carry=[...new Set([...(TR.carry||[]).filter(p=>!done.includes(p)),...skipped.filter(p=>!nomP.includes(p))])].slice(0,4);
- const head=[`Đã tập ${nDone}/${s.items.length} bài.`];
+ const wd=wuCur().d,wl=[['warm','khởi động'],['cardio','cardio'],['cool','giãn cơ']].filter(([k])=>k!=='cardio'||s.cardio);
+ const head=[`Đã tập ${nDone}/${s.items.length} bài.`+(wl.length?' '+wl.map(([k,n])=>(wd[k]?'✓ ':'✗ ')+n).join(', ')+'.':'')];
  if(tooLong.length)head.push(`Hết giờ ở ${tooLong.length} bài (${tooLong.join(', ')}): buổi sau app tính dư thời gian hơn: bớt cardio trước${after<before?`, tối đa ${after} bài thay vì ${before}`:''} (không dưới 4 bài), để bạn tập kịp trong ${P.min} phút.`);
  else if(after>before)head.push(`Tập đủ hết bài: buổi sau tăng lại thành ${after} bài.`);
  {const cs=s.items.filter(it=>skipped.includes(it.pat)&&!nomP.includes(it.pat));if(cs.length)head.push(`Bài chưa tập được xếp ngay sau các bài chính của buổi sau: ${cs.map(it=>EX[it.id][0]).join(', ')}.`)}
  if(busy.length)head.push('Máy bận: lần sau bấm "Đổi bài" để tập bài thay thế ngay, khỏi phải chờ.');
  if(nom.length)head.push(`Đã đánh dấu phòng tập không có: ${nom.join(', ')}. Lịch đã đổi sang bài thay thế.`);
- TR.sess[d0]={key:s.key,n:s.items.length,done:nDone,skip:skipped,s:JSON.parse(JSON.stringify(s))};
+ TR.sess[d0]={key:s.key,n:s.items.length,done:nDone,skip:skipped,wu:{...wuCur().d},s:JSON.parse(JSON.stringify(s))};
  Object.keys(TR.sess).forEach(k=>{if(k<d0&&TR.sess[k].s)delete TR.sess[k].s});
  const sk=Object.keys(TR.sess).sort();if(sk.length>120)sk.slice(0,sk.length-120).forEach(k=>delete TR.sess[k]);
  if(nDone)TR.done[d0]=s.key;

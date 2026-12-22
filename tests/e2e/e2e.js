@@ -299,7 +299,7 @@ const ymd = d => d.toISOString().slice(0, 10);
     const fin = await txt(p, '#tFinish');
     t.ok(new RegExp(`Đã tập ${plan.items.length}/${plan.items.length} bài`).test(fin), 'tFinish: ' + fin.slice(0, 120));
     t.ok(/Thấy vừa 1\/3 buổi liền thì tăng tạ/.test(fin), 'thiếu thông báo đếm Vừa 1/3');
-    t.ok(await p.locator('.ckb').count() === 0, 'vẫn còn ô tích sau khi lưu');
+    t.ok(await p.locator('.ckb:not([data-wck])').count() === 0, 'vẫn còn ô tích bài tạ sau khi lưu');
     t.ok(await p.isHidden('#wHome'), 'vẫn cho đổi nơi tập sau khi lưu');
     const tr = await TR(p);
     t.ok(tr.done['2026-12-21'] === plan.key && tr.sess['2026-12-21'].done === plan.items.length, 'TR.done/sess sai');
