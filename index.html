@@ -168,7 +168,7 @@ img.pic{aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--sh
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(30%,112px),1fr));gap:8px;margin-top:8px}
 .tile{border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:6px;font-size:12.5px;font-weight:600;text-align:center;display:grid;gap:4px;min-height:44px;position:relative;line-height:1.25}
 .tile[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
-.tile[aria-pressed=false]{opacity:.55}.tile[aria-pressed=false] .pic{filter:grayscale(1)}
+.tile[aria-pressed=false]{opacity:.55}.tile[aria-pressed=false]::after{content:'Không có';position:absolute;top:4px;right:4px;font-size:10.5px;background:var(--warn);color:#1a1200;border-radius:6px;padding:1px 5px}.tile[aria-pressed=false] .pic{filter:grayscale(1)}
 .tile[aria-pressed=true]::after{content:"✓";position:absolute;top:4px;right:6px;width:20px;height:20px;border-radius:50%;background:var(--ok);color:#fff;font-size:12px;display:grid;place-items:center}
 .bigpic{max-width:360px;margin:0 auto 10px;border:1px solid var(--line);border-radius:14px;padding:6px}
 .mcard .vid{font-size:13px;color:var(--ok);font-weight:600}
@@ -254,6 +254,9 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
  .card{padding:16px;border-radius:16px}
  .timer{bottom:calc(74px + env(safe-area-inset-bottom))}
  .toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+.miss{margin:2px 0 10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}.miss summary{font-weight:600;font-size:14px;cursor:pointer;min-height:44px;display:flex;align-items:center}.mrow{display:flex;flex-wrap:wrap;gap:6px}.mrow .tag{min-height:44px;padding:6px 10px;border-radius:20px;border:1.5px solid var(--ink);background:var(--bg);font-weight:600;font-size:13px}.mrow .tag.off{opacity:.6;border-style:dashed}
+#tActs:has(> .btn){display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;gap:6px!important}#tActs > .btn{width:auto!important;flex:1 1 30%!important;min-width:0!important;font-size:13.5px!important;padding:6px 8px!important;margin:0!important;min-height:44px}
+button.wd{font:inherit;color:inherit;border:0;cursor:pointer;min-width:44px}.toast span{white-space:normal;line-height:1.35}.toast button{flex:none}
  #tFinish:has(#wDone){position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;background:var(--card);margin:0 -16px -16px;padding:10px 16px 12px;border-top:1px solid var(--line);border-radius:0 0 16px 16px;box-shadow:0 -6px 14px #0000000f}
  #tFinish:has(#wDone)>div{margin-top:0!important}
  #tFinish .row{flex-wrap:nowrap;gap:8px}#tFinish #wDone{flex:1 1 auto;padding:8px 12px;line-height:1.25}#tFinish #wCancel{flex:0 0 auto;max-width:96px;padding:6px 10px;font-size:14px;line-height:1.2}
@@ -272,6 +275,793 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
  .macro{font-size:14px}
  .meal{grid-template-columns:48px minmax(0,1fr) auto;gap:10px}.meal img,.meal .ph0{width:48px;height:48px}
 }
+
+/* d5 system */
+/* ===== d5 · HỆ THỐNG THIẾT KẾ CHUNG — vòng 8 =====
+   Dán vào CUỐI <style> của app.html, TRƯỚC patch d1–d4 (patch trang thắng khi trùng).
+   Phạm vi: token :root (light+dark), header, tab bar, .card, .btn, .tag, form control, toast, #mDlg,
+   h2/h3, button.link, #me, #profile, #remind. Không đụng selector riêng #today/#plan/#machines/#food
+   (ngoại lệ được giao: #tDate/#tPhase gộp 1 dòng).                                                  */
+
+/* ---------- 0. TOKEN ---------- */
+:root{
+ /* khoảng cách 4-pt */
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;
+ /* bo góc */
+ --r-xs:8px;--r-sm:10px;--r-md:12px;--r-lg:16px;--r-xl:20px;--r-pill:999px;
+ /* cỡ chữ (mobile) */
+ --fs-xs:12px;--fs-sm:13.5px;--fs-md:15px;--fs-lg:17px;--fs-h3:17px;--fs-h2:20px;--fs-title:26px;
+ /* màu bổ sung */
+ --field:light-dark(#f4f8fb,#0f1c28);          /* nền ô nhập */
+ --line2:light-dark(#c7d6e2,#33495d);          /* viền đậm hơn (control) */
+ --hair:light-dark(#e3edf4,#1f3243);           /* viền mảnh thẻ */
+ --err:light-dark(#c62828,#ff7b7b);            /* đỏ xoá dữ liệu */
+ --errbg:light-dark(#fdeeee,#3a1d24);
+ --toastbg:light-dark(#10283a,#26394b);
+ --elev:light-dark(0 1px 2px #0f22330a,0 4px 14px #0f22330d);   /* bóng thẻ light; dark = không bóng */
+ --hd:light-dark(linear-gradient(120deg,#0a7ea4 0%,#0e9bb8 60%,#14b8c4 100%),linear-gradient(120deg,#0b3b52 0%,#0d4d63 100%));
+ --ring:color-mix(in srgb,var(--red) 28%,transparent);
+}
+/* light-dark() không nhận gradient/shadow ở mọi trình duyệt → khai báo tách */
+:root{--elev:0 1px 2px #0f22330a,0 4px 14px #0f22330d;--hd:linear-gradient(120deg,#0a7ea4 0%,#0e9bb8 60%,#14b8c4 100%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--elev:none;--hd:linear-gradient(120deg,#0b3b52 0%,#0e5068 100%)}}
+:root[data-theme=dark]{--elev:none;--hd:linear-gradient(120deg,#0b3b52 0%,#0e5068 100%)}
+
+/* ---------- 1. CHỮ & TIÊU ĐỀ ---------- */
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h2{font-size:var(--fs-h2);letter-spacing:-.2px;line-height:1.2}
+h3{font-size:var(--fs-h3);font-weight:700;line-height:1.3;letter-spacing:-.1px}
+.card>h2:first-child,.card>h3:first-child{margin-bottom:2px}
+.card h3{margin-top:0}
+h2.vt{font-size:var(--fs-title);font-weight:800;letter-spacing:-.4px;margin:0 0 var(--s3)}
+.card p.mute.small,.card>p.mute{font-size:var(--fs-sm);line-height:1.45}
+.small{font-size:var(--fs-sm)}
+/* tên bài / link trong nút: KHÔNG gạch chân */
+button.link{text-decoration:none}
+button.link:active{opacity:.6}
+.opt button.link:not(.nm),.opt button.link[data-x]{color:var(--redink);font-size:var(--fs-sm)}
+
+/* ---------- 2. HEADER ---------- */
+header{background:var(--hd)}
+@media(max-width:700px){
+ header .wrap{padding-top:calc(6px + env(safe-area-inset-top))}
+ .hd{min-height:52px;padding-bottom:6px}
+ header h1{font-size:21px;letter-spacing:-.3px}
+}
+.me{width:44px;height:44px;background:rgba(255,255,255,.18);color:#fff;box-shadow:none;border:1px solid rgba(255,255,255,.28);transition:background .15s}
+.me svg{width:22px;height:22px}
+.me[aria-current=page]{outline:0;background:#fff;color:#0a6a8c;border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+/* khoảng thở giữa header và nội dung (main.wrap bị .wrap ghi đè padding-top) */
+main.wrap{padding-top:var(--s4)}
+
+/* ---------- 3. TAB BAR ---------- */
+@media(max-width:700px){
+ nav{background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(16px);backdrop-filter:saturate(1.6) blur(16px);border-top:1px solid var(--hair);box-shadow:none;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+ nav a{min-height:52px;font-size:12px;font-weight:600;letter-spacing:0;gap:3px;border-radius:var(--r-md)}
+ nav svg{width:24px;height:24px;stroke-width:1.9}
+ nav a[aria-current=page]{background:transparent;color:var(--redink)}
+ nav a[aria-current=page] svg{background:var(--soft);border-radius:var(--r-pill);width:52px;padding:2px 14px;height:28px;box-sizing:border-box;stroke-width:2.2}
+}
+
+/* ---------- 4. CARD ---------- */
+.card{border:1px solid var(--hair);box-shadow:var(--elev);border-radius:var(--r-xl)}
+@media(max-width:700px){.card{padding:var(--s4);border-radius:var(--r-lg)}}
+.grid{gap:var(--s3)}
+.note{border-radius:var(--r-md);font-size:var(--fs-sm);line-height:1.5}
+/* thẻ chào mừng: bỏ viền cyan 2px chói (nhất là dark) → nền xanh nhạt + vạch trái */
+.welcome{border:1px solid color-mix(in srgb,var(--red) 25%,var(--hair));background:color-mix(in srgb,var(--red) 7%,var(--card));box-shadow:inset 3px 0 0 var(--red)}
+.welcome h3{font-size:var(--fs-lg)}
+.welcome ol{font-size:var(--fs-md);line-height:1.5;color:var(--ink)}
+
+/* ---------- 5. NÚT: primary / secondary(.ghost) / tonal(.sm) / danger ---------- */
+.btn{border-radius:var(--r-md);font-size:var(--fs-md);font-weight:650;letter-spacing:-.1px;padding:10px 18px;line-height:1.25;transition:transform .08s,background .15s,opacity .15s;-webkit-tap-highlight-color:transparent}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:not(.ghost):not(.warn){box-shadow:0 1px 0 rgba(255,255,255,.12) inset}
+.btn.ghost{background:var(--card);border:1px solid var(--line2);color:var(--ink)}
+.btn.ghost:active{background:var(--shade)}
+.btn.sm{border-radius:var(--r-sm);font-size:var(--fs-sm)}
+.btn.ghost.sm{background:var(--shade);border-color:transparent}
+/* DANGER — nút xoá dữ liệu: đỏ. (Khuyến nghị thêm class "danger" trong HTML, xem spec §3) */
+.btn.danger,#sResetTr,#rDel,#gymNone,.btn[data-gm="0"]{background:var(--errbg);border:1px solid color-mix(in srgb,var(--err) 35%,transparent);color:var(--err)}
+.btn.danger.solid{background:var(--err);color:#fff;border-color:var(--err)}
+/* bỏ viền vàng đơn lẻ trong dialog ("Phòng tôi không có máy này…") → danger nhẹ */
+#mDlg .btn[data-gymtog][style*="--warn"],#mDlg [data-nomach2]{border:1px solid color-mix(in srgb,var(--err) 35%,transparent)!important;background:var(--errbg)!important;color:var(--err)!important}
+/* nút trong .seg (lựa chọn) — nền tonal, không viền đen trong dark */
+.seg button{border:1px solid var(--line2);background:var(--card);border-radius:var(--r-sm);font-size:var(--fs-md);transition:background .15s}
+.seg button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--onred)}
+/* toggle/label dạng nút (label.btn chứa input file) */
+label.btn{margin:0;font-weight:650}
+
+/* ---------- 6. TAG / CHIP ---------- */
+.tag{min-height:0;padding:3px 10px;border:0;border-radius:var(--r-pill);background:var(--soft);color:var(--redink);font-size:var(--fs-xs);font-weight:700;line-height:1.5;letter-spacing:.1px;vertical-align:middle}
+button.tag{min-height:44px;padding:6px 14px;font-size:var(--fs-sm);border:1px solid transparent;background:var(--shade);color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+button.tag[aria-pressed=true]{background:var(--soft);color:var(--redink);border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+/* Hôm nay: ngày + giai đoạn gộp thành 1 dòng chữ nhỏ (không viền, không viên thuốc) */
+#tDate,#tPhase{display:inline;min-height:0;padding:0;border:0;border-radius:0;background:none;font-size:var(--fs-sm);font-weight:600;line-height:1.4}
+#tDate{color:var(--redink);font-weight:700}
+#tPhase{color:var(--mute)}
+#tPhase::before{content:"·";margin:0 6px 0 2px;color:var(--mute)}
+
+/* ---------- 7. FORM CONTROL ---------- */
+label{font-size:var(--fs-sm);font-weight:600;color:var(--ink);margin-bottom:6px}
+input[type=number],input[type=time],input[type=text],input[type=password],input[type=date],input[type=search],select,textarea{
+ min-height:46px;padding:10px 14px;border-radius:var(--r-md);border:1px solid var(--line2);background:var(--field);color:var(--ink);font-size:16px;transition:border-color .15s,box-shadow .15s}
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--mute) 75%,transparent)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--red);box-shadow:0 0 0 3px var(--ring);background:var(--card)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:0}
+select{-webkit-appearance:none;appearance:none;padding-right:40px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%237f95a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 14px center;background-size:12px 8px;text-overflow:ellipsis}
+input[type=date],input[type=time]{font-variant-numeric:tabular-nums;position:relative}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{opacity:.55;cursor:pointer}
+input[type=number]{font-variant-numeric:tabular-nums}
+/* checkbox chung: ô bo 7px, tích xanh — thay ô xám mặc định */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:24px;height:24px;margin:0;border-radius:7px;border:1.5px solid var(--line2);background:var(--field);display:inline-grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+input[type=checkbox]:checked{background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--red)}
+input[type=checkbox]:focus-visible{box-shadow:0 0 0 3px var(--ring)}
+.pain{gap:12px;font-size:var(--fs-md);font-weight:500;line-height:1.35}
+.pain input{width:24px;height:24px}
+/* toggle iOS cho cài đặt (Nhắc lịch, Hồ sơ): label → hàng, công tắc bên phải */
+section[data-view=remind] .pain,section[data-view=profile] .pain{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;min-height:52px;margin:0!important;padding:6px 0;border-top:1px solid var(--hair)}
+section[data-view=remind] .pain input,section[data-view=profile] .pain input{width:51px;height:31px;border-radius:99px;border:0;background:var(--line2);position:relative;transition:background .2s}
+section[data-view=remind] .pain input::after,section[data-view=profile] .pain input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+section[data-view=remind] .pain input:checked,section[data-view=profile] .pain input:checked{background:var(--ok);background-image:none}
+section[data-view=remind] .pain input:checked::after,section[data-view=profile] .pain input:checked::after{transform:translateX(20px)}
+@media(prefers-reduced-motion:reduce){.pain input,.pain input::after{transition:none}}
+/* range: thumb trắng kiểu iOS, track 6px (--pct do rngPct() đặt sẵn) */
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px}
+input[type=range]::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px;border:0;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.28)}
+input[type=range]::-moz-range-thumb{border:0;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--ring),0 2px 6px rgba(0,0,0,.28)}
+/* mục gập chung: mũi tên thống nhất */
+details>summary{list-style:none;gap:8px}
+details>summary::-webkit-details-marker{display:none}
+
+/* ---------- 8. TOAST ---------- */
+.toast{background:var(--toastbg);color:#fff;border-radius:var(--r-lg);padding:6px 6px 6px 16px;min-height:52px;font-size:var(--fs-md);font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.06) inset;width:min(420px,calc(100vw - 24px));max-width:none;justify-content:space-between;animation:d5toast .22s ease-out}
+.toast span{max-width:none;flex:1}
+.toast button{border:0;background:rgba(255,255,255,.12);color:#7fd7f2;border-radius:var(--r-sm);padding:4px 14px;font-weight:700}
+@keyframes d5toast{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}}
+/* trạng thái lưu hồ sơ: thành viên thuốc nhỏ thay dòng chữ xám (tới khi spec §4 thêm toast) */
+#saveSt:not(:empty){display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:4px 10px;border-radius:var(--r-pill);background:var(--okbg);color:var(--ok);font-size:var(--fs-xs);font-weight:600}
+
+/* ---------- 9. DIALOG / BOTTOM SHEET #mDlg ---------- */
+dialog{border-radius:var(--r-xl);box-shadow:0 -8px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(4,12,20,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+@media(max-width:700px){
+ dialog{border-radius:22px 22px 0 0}
+ #mDlg::before{content:"";position:absolute;z-index:4;top:7px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--line2);pointer-events:none}
+ dialog .in{padding-top:22px}
+}
+/* hàng ✕: không còn chiếm 1 dòng riêng — nút tròn nổi góc phải, dính khi cuộn */
+#mBody>.row.sb:first-child{position:sticky;top:-6px;z-index:3;margin:-8px -6px 0 0;pointer-events:none}
+#mBody>.row.sb:first-child>*{pointer-events:auto}
+#mBody>.row.sb:first-child:has(>span:empty){height:0;display:block}
+#mBody>.row.sb:first-child:has(>span:empty)>.x{position:absolute;right:0;top:0}
+#mBody>.row.sb:first-child:has(>span:empty)+*{padding-right:48px}
+#mBody .x{width:36px;height:36px;min-width:36px;min-height:36px;border-radius:50%;background:var(--shade);color:var(--mute);font-size:15px;font-weight:700;display:grid;place-items:center;padding:0;position:relative}
+#mBody .x::after{content:"";position:absolute;inset:-4px}  /* vùng chạm 44px */
+#mBody .opt{border:1px solid var(--hair);border-radius:var(--r-lg);background:var(--card)}
+#mBody .opt.cur{border-color:color-mix(in srgb,var(--red) 55%,transparent);background:color-mix(in srgb,var(--red) 6%,var(--card))}
+#mBody h2{font-size:22px}
+
+/* ---------- 10. #me — Hồ sơ / Cài đặt ---------- */
+.mehead{padding-bottom:var(--s3)}
+.mehead h2{font-size:22px}
+.mopt{min-height:64px;padding:12px 2px;border-top:1px solid var(--hair)}
+.mopt>svg{width:40px;height:40px;padding:9px;border-radius:var(--r-md)}
+.mopt b{font-size:var(--fs-md);font-weight:650}.mopt small{font-size:var(--fs-sm);line-height:1.4}
+.mopt i{font-size:22px;opacity:.6}
+.mopt:active{background:var(--shade)}
+
+/* ---------- 11. TRANG CON (#profile, #remind): back + tiêu đề gọn ---------- */
+.back{min-height:44px;font-size:var(--fs-md);font-weight:600;margin-left:-4px}
+.back+h2.vt{margin-top:0}
+/* thanh nhảy mục → segmented control dính trên */
+section[data-view=profile] .jump{gap:4px;padding:4px;margin:0 0 var(--s3);border-radius:var(--r-md);background:var(--shade);top:0}
+section[data-view=profile] .jump button{flex:1 1 0;min-height:40px;border:0;border-radius:var(--r-sm);background:transparent;font-size:var(--fs-sm);color:var(--mute);padding:6px 4px}
+section[data-view=profile] .jump button:active,section[data-view=profile] .jump button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* Hồ sơ gọn: chữ giải thích nhỏ lại, ngày trong tuần 1 hàng 7 ô, lưới máy nhỏ 4 cột */
+section[data-view=profile] .card>p.mute.small{margin:4px 0 var(--s3)}
+section[data-view=profile] .fld{margin-top:18px}
+section[data-view=profile] .fld>label,section[data-view=profile] .fld>b.small{display:block;font-size:var(--fs-xs);font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin-bottom:8px}
+#pDays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+#pDays button{min-width:0;padding:8px 0;font-size:var(--fs-sm)}
+#pGoal,#pLvl{gap:6px}
+#pGoal button,#pLvl button{flex:1 1 auto}
+.locs .lr{gap:8px}.locs .lr b{width:70px;font-size:var(--fs-sm);font-weight:600}
+.locs .seg{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:var(--shade);border-radius:var(--r-md)}
+.locs .seg button{border:0;background:transparent;min-height:40px;font-size:var(--fs-sm)}
+.locs .seg button[aria-pressed=true]{background:var(--card);color:var(--redink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+#gymM.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#gymM .tile{font-size:11px;padding:4px;border:1px solid var(--hair);border-radius:var(--r-sm)}
+#gymM .tile[aria-pressed=true]{border-color:color-mix(in srgb,var(--ok) 60%,transparent);box-shadow:none}
+#gymM .tile[aria-pressed=false]::after{font-size:9.5px;background:var(--shade);color:var(--mute)}
+#gymM .tile .pic{max-height:44px}
+/* chế độ "một mục / màn" — CHỈ có hiệu lực khi JS đặt data-psec (spec §2) */
+section[data-view=profile][data-psec] .grid>.card{display:none}
+section[data-view=profile][data-psec=pInfo] #pInfo,section[data-view=profile][data-psec=pSched] #pSched,
+section[data-view=profile][data-psec=gymCard] #gymCard,section[data-view=profile][data-psec=pFood] #pFood{display:block}
+
+/* ---------- 12. #remind — Nhắc lịch & cài đặt ---------- */
+section[data-view=remind] .card>p.mute:first-of-type{font-size:var(--fs-sm);line-height:1.45;margin:4px 0 var(--s3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+section[data-view=remind] .card>h2{font-size:18px}
+section[data-view=remind] .card>h3{font-size:var(--fs-md)}
+section[data-view=remind] .steps{font-size:var(--fs-sm);line-height:1.5;padding-left:20px;margin:8px 0}
+#rDayTBox{border-top:1px solid var(--hair);margin-top:12px!important}
+#rDayTBox>summary{font-size:var(--fs-md);font-weight:500;justify-content:space-between;color:var(--ink)}
+#rDayTBox>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin-right:6px;transition:transform .15s}
+#rDayTBox[open]>summary::after{transform:rotate(-135deg)}
+section[data-view=remind] .row:has(#rSync){flex-direction:column;align-items:stretch;gap:8px}
+section[data-view=remind] .row:has(#sExport){display:grid;grid-template-columns:1fr;gap:8px}
+section[data-view=remind] .status:not(:empty){font-size:var(--fs-sm);color:var(--ok);font-weight:600}
+
+/* ---------- 13. ICON SVG trong nút (cùng bộ nét với tab bar) — dùng khi áp spec §1 ---------- */
+.ic{display:inline-block;flex:none;width:18px;height:18px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn .ic,button.link .ic{margin-right:6px}
+.btn:has(>.ic){display:inline-flex;align-items:center;justify-content:center}
+.ic.lg{width:22px;height:22px}
+
+section[data-view=profile] .jump button{min-height:44px!important}#pDays{flex-wrap:wrap!important}#pDays button{min-width:44px!important;flex:1 0 44px!important}
+#pDaysN,#pMinV{text-transform:none!important}
+section[data-view=profile] [data-loc]{min-height:44px!important}
+/* d2 plan */
+/* ===== d2 · Trang "Lịch tập" (#plan) — vòng 8 =====
+   Phạm vi: chỉ section[data-view=plan]. Dùng biến có sẵn (--bg --card --ink --line --mute --red --redink --soft --ok --warn --shade).
+   3 cấp chữ: tiêu đề mục 19px/800 · tên thẻ 15px/600 · chữ phụ 12.5–13px xám. */
+section[data-view=plan]{--pl-tint:color-mix(in srgb,var(--red) 7%,var(--card));--pl-line:color-mix(in srgb,var(--line) 75%,transparent)}
+section[data-view=plan] .grid{gap:12px}
+section[data-view=plan] .card.big{padding:16px 14px}
+section[data-view=plan] h2{font-size:19px;letter-spacing:-.2px}
+
+/* ---------- 1. Giai đoạn tập: thu gọn thành thanh tiến độ mảnh ---------- */
+section[data-view=plan] #phMeta{font-size:13px;line-height:1.4;margin-top:4px!important}
+section[data-view=plan] .phase{gap:3px;margin-top:10px}
+section[data-view=plan] .ph{background:transparent;border-top:4px solid var(--shade);border-radius:0;padding:5px 2px 0;font-size:11px;color:var(--mute);line-height:1.25}
+section[data-view=plan] .ph b{font-size:12px;color:var(--ink);font-weight:600}
+section[data-view=plan] .ph.on{background:transparent;color:var(--redink);border-top-color:var(--red)}
+section[data-view=plan] .ph.on b{color:var(--redink);font-weight:700}
+section[data-view=plan] .ph.done{opacity:1;border-top-color:color-mix(in srgb,var(--red) 45%,var(--shade))}
+section[data-view=plan] #phDesc{font-size:13px;line-height:1.45;color:var(--mute);margin-top:10px!important}
+section[data-view=plan] #phDesc b{color:var(--ink);font-weight:600}
+
+/* ---------- 2. Chữ mô tả dưới tiêu đề: 1–2 dòng xám nhỏ ---------- */
+section[data-view=plan] #plMeta{font-size:13px;line-height:1.4;margin:4px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+section[data-view=plan] #plNews>p.small{font-size:12.5px;margin-top:4px!important}
+section[data-view=plan] #plNews .note{font-size:13px;padding:10px 12px}
+
+/* ---------- 3. Mũi tên thống nhất cho MỌI mục gập/mở trong trang ---------- */
+section[data-view=plan] details>summary{list-style:none}
+section[data-view=plan] details>summary::-webkit-details-marker{display:none}
+section[data-view=plan] details>summary::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 0 auto;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg) translate(-2px,-2px);transition:transform .15s}
+section[data-view=plan] details[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
+@media(prefers-reduced-motion:reduce){section[data-view=plan] details>summary::after{transition:none}}
+
+/* ---------- 4. Bài đã đổi → chip gọn ---------- */
+section[data-view=plan] #plSwaps .miss{margin:10px 0 4px;padding:0 12px;border-radius:12px;background:var(--pl-tint);border-color:var(--pl-line)}
+section[data-view=plan] #plSwaps .miss>summary{font-size:13.5px;gap:8px}
+section[data-view=plan] #plSwaps .miss>summary::before{content:"⇄";color:var(--redink);font-weight:700}
+section[data-view=plan] #plSwaps .miss[open]{padding-bottom:8px}
+section[data-view=plan] #plSwaps .miss .row.sb{margin:0 0 6px!important;gap:8px;align-items:center;background:var(--card);border:1px solid var(--pl-line);border-radius:999px;padding:0 0 0 14px}
+section[data-view=plan] #plSwaps .miss .row.sb>span{flex:1 1 auto;font-size:13px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+section[data-view=plan] #plSwaps .miss .row.sb>span b{color:var(--redink)}
+/* nút "Dùng lại bài cũ" → nút ✕ tròn 44px (tên đọc màn hình giữ nguyên) */
+section[data-view=plan] #plSwaps [data-unswap]{flex:none;width:44px;min-height:44px!important;height:44px;padding:0;border:0;border-radius:50%;font-size:0;color:var(--mute);background:transparent}
+section[data-view=plan] #plSwaps [data-unswap]::before{content:"✕";font-size:15px;font-weight:700}
+section[data-view=plan] #plSwaps [data-unswap]:hover{color:var(--danger)}
+
+/* ---------- 5. Thẻ ngày ---------- */
+section[data-view=plan] .road{gap:6px;margin-top:12px}
+section[data-view=plan] .rd{border:1px solid var(--pl-line);border-radius:14px;padding:2px 12px;background:var(--card)}
+section[data-view=plan] .rd summary{min-height:56px;gap:8px}
+section[data-view=plan] .rd summary>span:first-child{flex:1 1 auto;min-width:0;font-size:15px;line-height:1.3}
+section[data-view=plan] .rd summary br{display:none}
+section[data-view=plan] .rd .dt{display:block;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}
+section[data-view=plan] .rd .st{font-size:12.5px;font-weight:600;color:var(--mute);background:var(--shade);border-radius:999px;padding:2px 9px}
+section[data-view=plan] .rd .st.ok{color:var(--ok);background:var(--okbg)}
+section[data-view=plan] .rd .st.miss{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+/* Hôm nay: viền xanh mảnh + nền tint (thay viền đen/trắng dày) */
+section[data-view=plan] .rd.now{border-color:color-mix(in srgb,var(--red) 55%,transparent);box-shadow:none;background:var(--pl-tint);position:relative}
+section[data-view=plan] .rd.now::before{content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--red)}
+section[data-view=plan] .rd.now .dt{color:var(--redink);font-weight:700}
+section[data-view=plan] .rd.now .st{background:var(--red);color:var(--onred)}
+section[data-view=plan] .rd.past{opacity:.7;padding:8px 12px}
+/* Ngày nghỉ: 1 dòng mảnh, không khung */
+section[data-view=plan] .rd.rest{border:0;background:transparent;padding:4px 12px;min-height:30px;display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.35;color:var(--mute)}
+section[data-view=plan] .rd.rest::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--line)}
+/* Chuyển giai đoạn */
+section[data-view=plan] .phx{font-size:12px;margin:10px 0 2px;padding:0 4px}
+
+/* ---------- 6. Danh sách bài trong thẻ ngày: 1 hàng / bài ---------- */
+section[data-view=plan] .rd>p.small{margin:0!important}
+section[data-view=plan] .rd>p.small a{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600;text-decoration:none}
+section[data-view=plan] ol.ex{margin:0 0 6px}
+section[data-view=plan] ol.ex>li{position:relative;grid-template-columns:48px minmax(0,1fr) 44px;gap:1px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--pl-line)}
+section[data-view=plan] ol.ex>li>span:first-of-type{display:contents}
+section[data-view=plan] ol.ex>li>span:first-of-type>br{display:none}
+section[data-view=plan] ol.ex>li>span:first-of-type>*{grid-column:2}
+section[data-view=plan] ol.ex>li>span:first-of-type>.thumb{grid-column:1;grid-row:1/span 4;align-self:start;float:none;width:48px;height:48px;margin:0;padding:0;border-radius:10px;border:1px solid var(--pl-line);background:var(--shade)}
+section[data-view=plan] ol.ex>li .thumb>*{display:block;width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+/* số thứ tự bài: huy hiệu nhỏ góc ảnh */
+section[data-view=plan] ol.ex>li:not(.wu)::before{position:absolute;left:-5px;top:5px;z-index:1;width:20px;height:20px;font-size:11px;background:var(--red);color:var(--onred);box-shadow:0 0 0 2px var(--card)}
+section[data-view=plan] .rd.now ol.ex>li:not(.wu)::before{box-shadow:0 0 0 2px var(--pl-tint)}
+section[data-view=plan] ol.ex button.link.nm,section[data-view=plan] ol.ex>li>span:first-of-type>button.link{min-height:0;font-size:15px;font-weight:600;line-height:1.3;text-decoration:none;align-self:end}
+section[data-view=plan] ol.ex>li>span:first-of-type>.mute.small{font-size:12.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+/* mức tạ (xanh) + "2 hiệp × 12–15 lần" thành 2 dòng phụ ngắn */
+section[data-view=plan] ol.ex>li:not(.wu)>.sets{grid-column:2;grid-row:auto;text-align:start;max-width:none;font-size:13px;font-weight:500;line-height:1.4;color:var(--mute);margin-top:2px}
+section[data-view=plan] ol.ex>li:not(.wu)>.sets .kg{display:block;font-family:inherit;font-size:13px;font-weight:700;color:var(--redink)}
+section[data-view=plan] ol.ex>li:not(.wu)>.sets .kg small{display:inline-block;white-space:nowrap;font-size:12px;font-weight:500;color:var(--mute)}
+section[data-view=plan] ol.ex>li:not(.wu)>.sets .kg small::before{content:" · "}
+section[data-view=plan] ol.ex>li:not(.wu)>.sets>small{display:inline;font-size:12px}
+section[data-view=plan] ol.ex>li:not(.wu)>.sets>small::before{content:" · "}
+/* chạm cả hàng (trừ nút ⇄) = xem hướng dẫn bài; vùng chạm ≥44px */
+section[data-view=plan] ol.ex>li>span:first-of-type>button.link::after{content:"";position:absolute;inset:0 56px 0 0}
+section[data-view=plan] ol.ex>li.wu>span:first-of-type>button.link::after{right:0}
+/* nút Đổi bài → icon ⇄ 44×44 bên phải (aria-label giữ nguyên) */
+section[data-view=plan] ol.ex .acts{grid-column:3;grid-row:1/span 4;display:block;margin:0;max-width:none;align-self:center}
+section[data-view=plan] ol.ex .acts button.link.swp{width:44px;height:44px;min-height:44px;min-width:44px;margin:0;padding:0;border:1px solid var(--pl-line);border-radius:12px;background:var(--card);font-size:0;color:var(--redink);display:grid;place-items:center}
+section[data-view=plan] ol.ex .acts button.link.swp::before{content:"⇄";font-size:18px;font-weight:700;line-height:1}
+section[data-view=plan] ol.ex .acts button.link.swp:hover{border-color:var(--red)}
+/* Khởi động / cardio / giãn cơ: chấm canh giữa cột ảnh, thời lượng bên phải */
+section[data-view=plan] ol.ex>li.wu{grid-template-columns:48px minmax(0,1fr) auto;padding:8px 0}
+section[data-view=plan] ol.ex>li.wu::before{grid-column:1;grid-row:1/span 3;justify-self:center;align-self:center;margin:0;width:8px;height:8px;min-width:8px;background:var(--sea2)}
+section[data-view=plan] ol.ex>li.wu>.sets{grid-column:3;grid-row:1/span 3;font-size:13px;font-weight:600;color:var(--mute);max-width:none}
+section[data-view=plan] ol.ex>li.wu>span:first-of-type{display:contents;font-size:15px;font-weight:600}
+
+/* ---------- 7. Bảng bài thay thế → danh sách thẻ, không còn 4 cột ---------- */
+section[data-view=plan] details[data-test=alt-table],section[data-view=plan] details.lgd{margin-top:14px!important;border-top:1px solid var(--pl-line)}
+section[data-view=plan] details[data-test=alt-table]>summary,section[data-view=plan] details.lgd>summary{font-size:15px;font-weight:600;min-height:52px;gap:8px}
+section[data-view=plan] details.lgd{margin-top:0!important}
+section[data-view=plan] details.lgd ul.tips{font-size:13px;color:var(--mute);padding-bottom:8px}
+section[data-view=plan] #altTbl,section[data-view=plan] #altTbl tbody,section[data-view=plan] #altTbl tr,section[data-view=plan] #altTbl td{display:block;width:auto}
+section[data-view=plan] #altTbl thead{display:none}
+section[data-view=plan] #altTbl tbody{display:grid;gap:6px;padding-bottom:10px}
+section[data-view=plan] #altTbl tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 12px;padding:10px 12px;border:1px solid var(--pl-line);border-radius:12px;background:var(--bg)}
+section[data-view=plan] #altTbl td{border:0;padding:0;font-size:13px;line-height:1.35}
+section[data-view=plan] #altTbl td:first-child{grid-column:1/-1;font-size:14.5px;margin-bottom:4px}
+section[data-view=plan] #altTbl td:first-child br{display:none}
+section[data-view=plan] #altTbl td:first-child .small{margin-left:6px;font-size:12px}
+section[data-view=plan] #altTbl td:nth-child(2)::before,section[data-view=plan] #altTbl td:nth-child(3)::before{display:block;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.3px}
+section[data-view=plan] #altTbl td:nth-child(2)::before{content:"Ở phòng tập"}
+section[data-view=plan] #altTbl td:nth-child(3)::before{content:"Ở nhà"}
+section[data-view=plan] #altTbl td:nth-child(2),section[data-view=plan] #altTbl td:nth-child(3){font-weight:600}
+section[data-view=plan] #altTbl td:nth-child(4){grid-column:1/-1;color:var(--mute);margin-top:4px;font-size:12px}
+section[data-view=plan] #altTbl td:nth-child(4):not(:empty)::before{content:"Khác: ";font-weight:600}
+section[data-view=plan] details[data-test=alt-table] .scroll{overflow:visible}
+
+/* ---------- 8. Nguyên tắc an toàn: cùng cấp với mục gập, chữ phụ ---------- */
+section[data-view=plan] .card.big>h3{font-size:15px;font-weight:600;font-family:inherit;margin-top:0!important;padding-top:16px;border-top:1px solid var(--pl-line)}
+section[data-view=plan] #safety{font-size:13px;line-height:1.45;color:var(--mute);padding-left:16px}
+section[data-view=plan] #safety li{margin:5px 0}
+section[data-view=plan] #safety li::marker{color:var(--red)}
+/* khi áp spec (bọc an toàn trong <details class="lgd saf">) */
+section[data-view=plan] details.saf>summary{font-size:15px}
+
+/* ---------- 9. Dark mode: viền dịu, không trắng gắt ---------- */
+@media (prefers-color-scheme:dark){
+ section[data-view=plan]{--pl-line:color-mix(in srgb,var(--line) 85%,transparent);--pl-tint:color-mix(in srgb,var(--red) 10%,var(--card))}
+ section[data-view=plan] .rd.past{opacity:.6}
+}
+:root[data-theme=dark] section[data-view=plan]{--pl-tint:color-mix(in srgb,var(--red) 10%,var(--card))}
+
+/* ---------- 10. Màn hẹp 360px ---------- */
+@media (max-width:370px){
+ section[data-view=plan] .card.big{padding:14px 12px}
+ section[data-view=plan] .rd{padding-left:10px;padding-right:10px}
+ section[data-view=plan] ol.ex>li{grid-template-columns:44px minmax(0,1fr) 44px;gap:1px 10px}
+ section[data-view=plan] ol.ex>li .thumb{width:44px;height:44px}
+ section[data-view=plan] ol.ex>li.wu{grid-template-columns:44px minmax(0,1fr) auto}
+ section[data-view=plan] .ph{font-size:10.5px}section[data-view=plan] .ph b{font-size:11.5px}
+}
+
+
+/* d4 food */
+/* ===== d4 — trang Ăn uống (#food) + thẻ "Ăn uống hôm nay" (Hôm nay). Chỉ selector của trang này. ===== */
+
+/* 1) Mobile: đưa thẻ "Nhật ký ăn" (có tổng calo) lên đầu; khi đã áp spec (#fTop) thì #fTop đứng đầu */
+@media (max-width:759px){
+ section[data-view=food] .grid>.card:has(#fSum){order:-1}
+ section[data-view=food] .grid>#fTop{order:-2}
+ section[data-view=food] .grid:has(#fTop)>.card:has(#fSum){order:0}
+}
+
+/* 2) Khối "Còn X kcal" lớn — CSS-only (chưa có vòng): fSum thành con số nổi bật */
+#fSum{font-size:15px;color:var(--mute);margin-top:6px!important}
+#fSum>b{color:var(--ink)}
+#fBar{transition:width .4s ease}
+section[data-view=food] .bar:has(#fBar){height:14px}
+
+/* 2b) Vòng tiến độ (markup ở spec.md §1) */
+.ftop .kwrap{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+.kring{position:relative;width:132px;height:132px;--p:0}
+.kring svg{width:100%;height:100%;transform:rotate(-90deg);display:block}
+.kring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.kring .trk{stroke:var(--shade)}
+.kring .val{stroke:var(--red);stroke-dasharray:var(--p) 100;transition:stroke-dasharray .5s ease}
+.kring.over .val{stroke:var(--danger)}
+.kring .kc{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.kring .kc b{font:800 30px/1 Archivo,"Be Vietnam Pro",sans-serif;color:var(--ink);letter-spacing:-.5px}
+.kring .kc span{font-size:12px;color:var(--mute);margin-top:4px;font-weight:600}
+.kring.over .kc b{color:var(--danger)}
+.ftop #fSum{margin:0!important;display:grid;gap:6px;font-size:14px}
+.ftop #fSum .k1{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.ftop #fSum .k1:last-child{border-bottom:0;padding-bottom:0}
+.ftop #fSum .k1 b{color:var(--ink);font-size:16px;font-family:Archivo,sans-serif}
+.ftop .bar:has(#fBar){display:none}
+.ftop h2{font-size:18px;margin-bottom:12px}
+
+/* 3) Thanh macro: nhãn 1 dòng, số đậm; Tinh bột/Béo vượt (bar bị chặn 100%) → --warn. Đạm vượt là tốt nên giữ xanh. */
+#fMacro{gap:12px;font-size:13px}
+#fMacro>div{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:600}
+#fMacro .bar{height:8px}
+#fMacro .bar i.p{background:var(--ok)}
+#fMacro>div:not(:first-child) .bar i[style*="width:100%"],#fMacro .bar i.over{background:var(--warn)}
+#fMacro>div:has(i.over),#fMacro>div:not(:first-child):has(.bar i[style*="width:100%"]){color:var(--warn)}
+
+/* 4) Hàng nút ghi lớn (spec §2) + khu Thêm bữa ăn gọn hơn */
+.ftop .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.ftop .facts .btn{min-height:56px;padding:6px 4px;border-radius:14px;font-size:14px;line-height:1.15;white-space:nowrap}
+#fDrop{border:0;padding:4px 0 0;gap:8px}
+#fDrop .row{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#fDrop .row .btn{min-height:52px;padding:8px 6px;font-size:15px;white-space:nowrap}
+
+/* 5) Chip "Hay ăn": hàng cuộn ngang, chạm 1 lần */
+#qRecent:not(:empty){display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#qRecent::-webkit-scrollbar{display:none}
+#qRecent>span{flex:0 0 100%;display:none}
+#qRecent [data-qr]{flex:none;min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;font-size:14px;white-space:nowrap}
+#qRecent [data-qr]:active{background:var(--red);color:var(--onred)}
+section[data-view=food] .card:not(.ftop):has(#qRecent:not(:empty)) #qRecent::before{content:"⭐ Hay ăn";flex:none;align-self:center;font-size:13px;font-weight:700;color:var(--mute)}
+#qBox>summary{min-height:44px;display:flex;align-items:center;font-weight:600}
+
+/* 6) Ô Tìm món: cùng tông với các ô khác (trước đây input[type=search] không có style → nền xám sáng ở dark) */
+#qSearch,section[data-view=food] input[type=search]{-webkit-appearance:none;appearance:none;min-height:48px;padding:10px 14px 10px 40px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%238aa0b2' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat 14px 50%;color:var(--ink);color-scheme:inherit}
+#qSearch:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px var(--soft)}
+#qSearch::-webkit-search-cancel-button{-webkit-appearance:none}
+
+/* 7) Kết quả phân tích: Lưu dính đáy màn hình (trên tab bar), cuối khối kết quả */
+#fRes:has(#fSave){display:flex;flex-direction:column}
+#fRes .row:has(>#fSave){order:99;position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:5;margin:14px -18px -6px!important;padding:10px 18px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -8px 18px -12px #0006;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#fRes .row:has(>#fSave) .btn.ghost{white-space:nowrap;padding:8px 12px;font-size:14px}
+@media (min-width:760px){#fRes .row:has(>#fSave){bottom:12px}}
+#fSave{min-height:52px;font-size:16px}
+#fRes [data-test=total]{font-size:26px!important}
+#fRes .medit .nums label{color:var(--mute)}
+
+/* 8) Danh sách bữa gọn: ô ảnh trống → ô icon nhỏ; macro 1 dòng chữ nhỏ */
+#fMeals .meal{grid-template-columns:44px minmax(0,1fr) auto;gap:12px;padding:10px 0}
+#fMeals .meal img,#fMeals .meal .ph0{width:44px;height:44px;border-radius:12px}
+#fMeals .meal .ph0{display:grid;place-items:center;background:var(--soft);font-size:22px}
+#fMeals .meal .ph0:empty::before{content:"🍽"}
+#fMeals .meal>div:nth-child(2) .mute.small{display:block;font-size:12.5px;line-height:1.35}
+#fMeals .meal>div:nth-child(2)>b{font-size:15.5px}
+#fMeals .meal>div:last-child>b{font:700 18px/1.1 Archivo,sans-serif}
+#fMeals .meal .x[data-edit]{min-height:44px;min-width:52px}
+#fMeals .medit{background:var(--bg);border-color:var(--red)}
+#fMeals .medit .it .nums input{text-align:right}
+
+/* 9) Gợi ý bữa còn lại: thu gọn trực quan */
+#fSug .slot{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-top:8px}
+#fSug .slot h4{font-size:15px}
+#fSug .tips{font-size:14px;color:var(--mute)}
+
+/* 10) Biểu đồ: Chưa đạt dùng cam (--danger), không dùng màu chính; nhãn mục tiêu không bị cắt */
+#hChart .chart button.chua i{background:var(--danger)}
+#hChart .chart button.gan i{background:var(--warn)}
+#hChart .chart .tl span{right:12px;white-space:nowrap;border-radius:6px;font-weight:600;color:var(--mute)}
+section[data-view=food] .legend span:nth-child(3){--c:var(--danger)!important}
+section[data-view=food] .legend{gap:6px 14px;font-size:12.5px;color:var(--mute)}
+
+/* ===== Thẻ "Ăn uống hôm nay" trên Hôm nay ===== */
+#tKcalTxt{font-size:14px;color:var(--mute)}
+#tKcalTxt>b{display:block;font:800 26px/1.15 Archivo,"Be Vietnam Pro",sans-serif!important;color:var(--ink);margin-bottom:2px}
+.bar:has(#tKcalBar){height:12px}
+.card:has(#tKcalTxt) .row:has([data-qgo]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.card:has(#tKcalTxt) .row:has([data-qgo]) .btn{min-height:48px;padding:6px 4px;font-size:14px;line-height:1.15;text-align:center;border-radius:12px}
+#tKcalMini{align-self:flex-start;width:fit-content;max-width:100%;padding:6px 14px;margin:8px 0 6px!important;border-radius:22px;background:var(--soft);color:var(--ink)!important;text-decoration:none;font-size:14px}
+/* macro theo template mới (spec §4) */
+#fMacro .mn{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+#fMacro .mv{font-size:13px;color:var(--mute)}
+#fMacro .mv b{color:var(--ink);font-size:16px;font-family:Archivo,sans-serif}
+#fMacro .mc.over .mv b,#fMacro .mc.over .mn{color:var(--warn)}
+#qRecent [data-qr] .mute{font-weight:500;font-size:12.5px;margin-left:4px}
+
+
+#qRecent:not(:empty){flex-wrap:wrap!important;overflow:visible!important}#qRecent>*{max-width:100%}
+section[data-view=plan] button.link[data-m]{min-height:44px!important;display:inline-flex!important;align-items:center}
+
+/* ===== d3 · Trang "Máy tập" + hộp thoại #mDlg (vòng 8) =====
+   Chỉ dùng selector trong section[data-view=machines] và #mDlg. Màu lấy từ biến có sẵn → tự đúng cả light/dark. */
+
+/* ---------- 1. Phần đầu trang: gọn lại ---------- */
+section[data-view=machines]>h2{margin-bottom:4px}
+section[data-view=machines]>h2+p.mute{font-size:14px;line-height:1.45;margin:0 0 12px}
+section[data-view=machines] [data-test=machine-id]{padding:14px 16px;border-radius:16px;margin-bottom:12px!important;
+  background:linear-gradient(135deg,var(--soft),var(--card) 70%)}
+section[data-view=machines] [data-test=machine-id] h3{font-size:17px}
+section[data-view=machines] [data-test=machine-id]>p.small{font-size:13.5px;line-height:1.4;margin:4px 0 10px!important}
+section[data-view=machines] [data-test=machine-id] .row{flex-wrap:nowrap;gap:8px}
+section[data-view=machines] [data-test=machine-id] .row>.btn{flex:1 1 0;min-width:0;padding:10px 12px}
+section[data-view=machines] .camhelp{margin-top:4px}
+section[data-view=machines] #idSt:empty,section[data-view=machines] #idRes:empty{display:none}
+section[data-view=machines] .camhelp summary{justify-content:flex-start;font-size:13.5px;min-height:44px}
+
+/* Ô tìm máy (HTML thêm theo spec.md: <input id="mSearch" type="search">) */
+section[data-view=machines] .msearch{position:relative;margin:0 0 10px}
+section[data-view=machines] .msearch::before{content:"";position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);
+  background:var(--mute);pointer-events:none;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center/contain no-repeat}
+#mSearch{width:100%;min-height:46px;padding:10px 14px 10px 42px;border-radius:14px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--ink);font-size:16px;-webkit-appearance:none;appearance:none}
+#mSearch::placeholder{color:var(--mute);opacity:1}
+#mSearch:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px var(--soft)}
+section[data-view=machines] .mempty{grid-column:1/-1;text-align:center;padding:24px 12px;color:var(--mute);font-size:15px}
+
+/* Nút lọc nhóm: 1 hàng cuộn ngang (mép phải mờ dần = còn nữa), dạng viên thuốc */
+section[data-view=machines] #mFilter{flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:0;padding:2px 0 6px;
+  scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);
+          mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+section[data-view=machines] #mFilter::-webkit-scrollbar{display:none}
+section[data-view=machines] #mFilter button{flex:none;scroll-snap-align:start;min-height:44px;padding:8px 16px;border-radius:999px;
+  font-size:15px;white-space:nowrap;background:var(--card);border:1.5px solid var(--line);color:var(--ink)}
+section[data-view=machines] #mFilter button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--onred)}
+
+/* ---------- 2. Lưới thẻ máy: 2 cột, ảnh phủ ngang ---------- */
+section[data-view=machines] .mgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+@media(min-width:640px){section[data-view=machines] .mgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}}
+section[data-view=machines] .mcard{position:relative;padding:0 0 12px;gap:2px;min-height:44px;overflow:hidden;border-radius:16px;
+  border:1px solid var(--line);background:var(--card);box-shadow:0 1px 2px #0f22330d;transition:transform .12s,border-color .12s}
+section[data-view=machines] .mcard:active{transform:scale(.98)}
+section[data-view=machines] .mcard>:not(.pic){margin-inline:12px}
+/* Ảnh: phủ hết bề ngang, tỉ lệ cố định 4:3, bỏ khung xám; khi chưa tải hiện nền nhạt + biểu tượng tạ */
+section[data-view=machines] .mcard .pic{display:block;width:100%;max-width:none;height:auto;aspect-ratio:4/3;margin:0 0 8px;padding:0;
+  border:0;border-radius:0;object-fit:cover;object-position:center 35%;
+  background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232bb3dc' stroke-opacity='.55' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12'/%3E%3C/svg%3E") center/38px no-repeat}
+section[data-view=machines] .mcard img.pic{color:transparent;font-size:0}
+section[data-view=machines] .mcard svg.pic{background:var(--shade);padding:8px 12px}
+/* Nhãn nhóm cơ: chip nhỏ nổi trên góc ảnh, chữ căn giữa */
+section[data-view=machines] .mcard .tag{position:absolute;top:8px;left:8px;margin:0;z-index:1;max-width:calc(100% - 16px);
+  display:inline-flex;align-items:center;min-height:0;height:24px;padding:0 9px;border:0;border-radius:999px;
+  background:var(--card);color:var(--redink);font-size:12px;font-weight:700;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 1px 4px #0003}
+section[data-view=machines] .mcard h3{font-size:15.5px;line-height:1.25;font-weight:700;margin-top:0}
+section[data-view=machines] .mcard>.mute.small{font-size:12.5px;line-height:1.35}
+section[data-view=machines] .mcard .vid{font-size:12.5px}
+/* Máy phòng không có: thẻ vẫn rõ chữ, chỉ ảnh xám mờ */
+section[data-view=machines] .mcard.off{opacity:1;border-style:dashed}
+section[data-view=machines] .mcard.off .pic{filter:grayscale(1);opacity:.5}
+section[data-view=machines] .mcard.off .off{font-size:12.5px;line-height:1.3;margin-top:2px}
+section[data-view=machines] .mcard.off h3{color:var(--mute)}
+section[data-view=machines] #mGrid~p.small{font-size:12.5px}
+
+/* ---------- 3. Hộp thoại #mDlg (hướng dẫn máy / bài, Đổi bài) ---------- */
+#mDlg .in{padding:8px 18px 22px;overscroll-behavior:contain}
+#mDlg .in>.row.sb:first-child{position:sticky;top:-8px;z-index:3;margin:-8px -18px 0;padding:6px 8px 0 18px;background:var(--card);min-height:52px}
+#mDlg .x{border-radius:50%;width:44px;height:44px;font-size:18px;background:var(--shade);color:var(--ink);display:grid;place-items:center;padding:0}
+/* Chip nhóm cơ / dụng cụ trong hộp: nhỏ, chữ căn giữa */
+#mDlg span.tag{display:inline-flex;align-items:center;min-height:0;height:26px;padding:0 11px;border:0;border-radius:999px;
+  background:var(--soft);color:var(--redink);font-size:13px;font-weight:700;line-height:1}
+#mDlg h2{font-size:24px;line-height:1.15}
+#mDlg h2+p.mute{font-size:14px}
+#mDlg h3{margin:18px 0 4px;font-size:18px}
+/* Nút "← Danh sách đổi bài" (HTML thêm theo spec.md) */
+#mDlg #mBack{margin-left:-8px;display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px 0 6px;border:0;border-radius:12px;background:none;
+  color:var(--redink);font-weight:700;font-size:15px}
+#mDlg #mBack:active{background:var(--soft)}
+/* Mức tạ gợi ý: khối nổi bật số to (HTML theo spec.md: .kgbox) */
+#mDlg .kgbox{margin:12px 0 14px;padding:12px 14px;border-radius:16px;background:var(--soft);display:grid;gap:8px}
+#mDlg .kgbox>.lbl{font-size:12.5px;font-weight:700;color:var(--redink)}
+#mDlg .kgbox .kgrow{display:grid;gap:0}
+#mDlg .kgbox .kgv{font-family:Archivo,"Be Vietnam Pro",sans-serif;font-size:22px;line-height:1.2;font-weight:800;color:var(--ink);text-wrap:balance}
+#mDlg .kgbox .kgn{font-size:13.5px;color:var(--mute)}
+/* (khi chưa áp spec, khối "Mức gợi ý" cũ vẫn đậm hơn) */
+#mDlg p.note b{font-family:Archivo,"Be Vietnam Pro",sans-serif;font-size:20px;color:var(--ink)}
+/* Ảnh lớn: bỏ khung viền + padding, ảnh bo góc phủ ngang */
+#mDlg .bigpic{max-width:560px;margin:4px auto 10px;border:0;padding:0;border-radius:16px}
+#mDlg .bigpic .pic.real,#mDlg .bigpic img.pic{width:100%;border-radius:16px;background:var(--shade)}
+#mDlg .anim{border:0;border-radius:16px;background:var(--shade)}
+/* Chú thích "Ảnh tự chuyển… chạm để dừng" → chip nhỏ trên ảnh */
+#mDlg .anim+p.small{display:none}
+#mDlg .anim::after{content:"Chạm để dừng";position:absolute;right:10px;bottom:10px;background:#0f2233cc;color:#fff;font-size:12px;font-weight:600;
+  padding:3px 9px;border-radius:999px;pointer-events:none}
+#mDlg .anim.paused::after{content:"Chạm để chạy"}
+#mDlg .bigpic>p.small{font-size:12.5px;margin:6px 0 0!important}
+/* Nút video & khoảng cách tới tiêu đề */
+#mDlg a.btn.ghost[href*=youtube]{width:100%;gap:8px;margin:0 0 6px}
+#mDlg a.btn.ghost[href*=youtube]+h3{margin-top:18px}
+#mDlg .row{gap:8px}
+#mDlg label.btn.ghost{min-height:44px}
+/* Dòng trạng thái "Có ở phòng tập" (HTML theo spec.md: .gymline) */
+#mDlg .gymline{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0 0;padding:10px 0 0;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+#mDlg .gymline button.link{min-height:44px;color:var(--warn);font-size:14px}
+/* Hộp Đổi bài */
+#mDlg .opt{border-radius:14px;padding:10px;gap:6px;background:var(--card)}
+#mDlg .opt.cur{border-color:var(--red);background:var(--soft)}
+#mDlg .opt .thumb{width:64px;height:48px;margin:0;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--soft)}
+#mDlg .opt .thumb .pic{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;border-radius:0;padding:0;max-width:none;margin:0}
+#mDlg .opt>.row.sb{gap:10px}
+#mDlg .opt b{font-size:15.5px;line-height:1.25}
+#mDlg .opt button.link{min-height:44px;padding:0 4px;font-size:14px;color:var(--redink)}
+#mDlg .opt .row .btn{flex:1 1 0;min-width:0;padding:8px 10px;font-size:14.5px}
+#mDlg details.swhelp summary{min-height:44px;display:flex;align-items:center;font-size:13.5px;color:var(--redink);font-weight:600;cursor:pointer}
+#mDlg details.swhelp p{margin:0 0 8px;font-size:13.5px;color:var(--mute)}
+#mDlg [data-nomach2]{min-height:44px;font-size:14px;font-weight:600;border-style:dashed!important;color:var(--warn)}
+
+
+/* d1 today */
+/* ===== d1 · trang "Hôm nay" (round 8) =====
+   Phạm vi: section[data-view=today] + #timer (bảng giờ nghỉ). Dán vào cuối <style>.
+   Light + dark dùng biến có sẵn (--card --ink --mute --line --soft --red --onred --ok --okbg --danger --shade). */
+
+/* ---------- 1. Đầu thẻ buổi: 1 dòng ngày · giai đoạn, nền nhấn nhẹ ---------- */
+[data-view=today] .card.big{display:flex;flex-direction:column;overflow:clip}
+[data-view=today] .card.big>.row.sb:first-child{margin:-18px -18px 0;padding:16px 18px 14px;background:linear-gradient(160deg,var(--soft) 0%,transparent 85%);border-bottom:1px solid var(--line);row-gap:10px}
+@media(max-width:700px){[data-view=today] .card.big>.row.sb:first-child{margin:-16px -16px 0;padding:14px 16px 12px}}
+[data-view=today] #tDate,[data-view=today] #tPhase{display:inline;min-height:0;padding:0;border:0;border-radius:0;background:none;color:var(--redink);font-size:13px;font-weight:700;letter-spacing:.1px;line-height:1.4}
+[data-view=today] #tDate::after{content:none}
+[data-view=today] #tTitle{margin-top:4px!important;font-size:30px;letter-spacing:-.3px}
+[data-view=today] #tMeta{font-size:14px;margin-top:4px!important}
+
+/* 3 nút đầu trang -> 1 hàng chip nhỏ, không xuống dòng (cuộn ngang nếu thiếu chỗ) */
+[data-view=today] #tActs:has(> .btn){flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;gap:8px!important;width:100%;margin:0 -2px;padding:2px}
+[data-view=today] #tActs::-webkit-scrollbar{display:none}
+[data-view=today] #tActs>.btn{flex:0 0 auto!important;white-space:nowrap;border-radius:99px;font-size:13.5px!important;padding:6px 12px!important;background:var(--card);border-color:var(--line);font-weight:600}
+[data-view=today] #tActs>#wSkipDay{color:var(--mute)}
+
+/* ---------- 2. Dải tuần: ô nhỏ, hôm nay tô đặc, ngày tập = tint xanh (hết trắng chói ở dark) ---------- */
+[data-view=today] .week{gap:3px;margin-top:12px}
+[data-view=today] .wd{min-height:56px;padding:7px 1px 6px;border-radius:12px;background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute);font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+[data-view=today] .wd b{font-size:12.5px;margin-bottom:3px;color:var(--ink)}
+[data-view=today] .wd.train{background:var(--soft);box-shadow:none;color:var(--redink);font-weight:600}
+[data-view=today] .wd.cardio{background:var(--okbg);box-shadow:none;color:var(--ok);font-weight:600}
+[data-view=today] .wd.today{background:var(--red);color:var(--onred);outline:0;box-shadow:0 4px 12px color-mix(in srgb,var(--red) 35%,transparent)}
+[data-view=today] .wd.today b{color:inherit}
+[data-view=today] .wd i,[data-view=today] .wd.train i{font-size:12px;line-height:1;margin-top:2px;color:var(--ok)}
+[data-view=today] .wd.today i{color:var(--onred)}
+
+/* link calo: chip mảnh, không gạch chân */
+[data-view=today] #tKcalMini{text-decoration:none;margin:10px 0 0!important;padding:0 12px;border-radius:12px;background:var(--shade);color:var(--ink);font-size:13.5px}
+[data-view=today] #tStreak{color:var(--mute)}
+
+/* Thứ tự hiển thị: danh sách bài lên trên, hộp "thiếu máy" + chú thích tạ xuống cuối thẻ */
+[data-view=today] #tFinish{order:3}
+[data-view=today] #tHint{order:4}
+[data-view=today] .card.big>.lgd{order:5}
+[data-view=today] #tMiss{order:6;margin-top:10px}
+[data-view=today] #tMiss .miss{margin:0;background:transparent}
+[data-view=today] #tMiss .miss summary{color:var(--mute);font-weight:600}
+
+/* ---------- 3. Thẻ bài gọn: [ảnh] tên / tạ · hiệp×lần [✓ bên phải] ---------- */
+[data-view=today] ol.ex{margin-top:6px}
+[data-view=today] ol.ex>li[data-ex]{grid-template-columns:56px minmax(0,1fr) 48px;grid-auto-rows:auto;column-gap:12px;row-gap:0;align-items:center;padding:12px 0}
+[data-view=today] ol.ex>li[data-ex]::before{display:none}
+[data-view=today] ol.ex>li[data-ex]>span:not(.sets){display:contents}
+[data-view=today] ol.ex>li[data-ex]>span:not(.sets)>br,
+[data-view=today] ol.ex>li[data-ex]>span:not(.sets)>.mute{display:none}   /* mô tả dài: xem khi bấm ảnh/tên */
+[data-view=today] ol.ex>li[data-ex] .thumb{grid-column:1;grid-row:1/3;float:none;align-self:center;width:56px;height:56px;min-height:0;margin:0;padding:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--shade)}
+[data-view=today] ol.ex>li[data-ex] .thumb>*{width:100%;height:100%;max-width:none;aspect-ratio:auto;object-fit:cover;border-radius:0;border:0;margin:0}
+[data-view=today] ol.ex>li[data-ex] .thumb .anim img{object-fit:cover}
+[data-view=today] ol.ex>li[data-ex] .thumb .lb{display:none}
+[data-view=today] ol.ex>li[data-ex]>.ckb{grid-column:3;grid-row:1;align-self:center}
+[data-view=today] ol.ex>li[data-ex] button.nm{grid-column:2;grid-row:1;align-self:end;min-height:44px;align-items:flex-end;padding:0 0 2px;font-size:16.5px;font-weight:700;line-height:1.25;color:var(--ink);text-decoration:none}
+[data-view=today] ol.ex>li[data-ex]>.sets{grid-column:2/4;grid-row:2;align-self:start;text-align:start;max-width:none;font-size:14px;font-weight:600;color:var(--mute);line-height:1.35}
+/* .sets = flex: [kg] [hiệp×lần] [mỗi bên… (cuối)] */
+[data-view=today] ol.ex>li[data-ex]>.sets{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+[data-view=today] ol.ex>li[data-ex] .kg{display:contents;font-size:16.5px}
+[data-view=today] ol.ex>li[data-ex] .kg::after{content:"";flex-basis:100%;height:0}
+[data-view=today] ol.ex>li[data-ex] .kg small::before{content:"· "}
+[data-view=today] ol.ex>li[data-ex] .kg small{order:2;display:inline;margin:0;font-size:12.5px;font-weight:600;color:var(--mute);font-family:inherit}
+[data-view=today] ol.ex>li[data-ex]>.sets>small{order:3;display:inline;font-size:12.5px}
+[data-view=today] ol.ex>li.skip .nm{text-decoration:line-through;color:var(--mute)}
+[data-view=today] ol.ex>li.fin .nm{color:var(--ok)}
+
+/* ---------- 4. Hàng nút dưới bài: 1 nút chính (Nghỉ) + nút nhỏ có icon ---------- */
+[data-view=today] ol.ex>li[data-ex]>.acts{grid-column:1/-1;display:flex;flex-wrap:nowrap;gap:6px;margin-top:10px;max-width:none}
+[data-view=today] .acts button.link.swp{flex:0 0 52px;min-width:44px;min-height:44px;padding:0;margin:0;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:var(--mute);font-size:0;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none}
+[data-view=today] .acts button.link.swp::before{font-size:17px;line-height:1;color:var(--ink)}
+[data-view=today] .acts button.link.swp::after{font-size:11px;font-weight:600;line-height:1}
+[data-view=today] .acts [data-swap]{order:3}[data-view=today] .acts [data-swap]::before{content:"⇄"}[data-view=today] .acts [data-swap]::after{content:"Đổi"}
+[data-view=today] .acts [data-skip]{order:4}[data-view=today] .acts [data-skip]::before{content:"✕";color:var(--warn)}[data-view=today] .acts [data-skip]::after{content:"Bỏ"}
+[data-view=today] .acts [data-det]{order:2}[data-view=today] .acts [data-det]::before{content:"✎"}[data-view=today] .acts [data-det]::after{content:"Ghi hiệp"}
+[data-view=today] .acts [data-det][aria-expanded=true]{border-color:var(--red);color:var(--redink)}
+[data-view=today] .acts [data-det][aria-expanded=true]::before{content:"▴";color:var(--redink)}[data-view=today] .acts [data-det][aria-expanded=true]::after{content:"Ẩn ô ghi"}
+[data-view=today] .acts [data-det][aria-expanded=true]{flex-basis:64px}
+/* nút chính */
+[data-view=today] .acts button.link.swp[data-rest]{order:1;flex:1 1 auto;min-width:0;flex-direction:row;gap:6px;padding:4px 10px;font-size:14.5px;font-weight:700;line-height:1.15;text-align:center;color:var(--redink);background:var(--soft);border-color:transparent}
+[data-view=today] .acts button.link.swp[data-rest]::before,[data-view=today] .acts button.link.swp[data-rest]::after{content:none}
+/* khi đã lưu buổi (không còn ô tích) chỉ còn "Đổi bài": nút nhỏ, căn trái */
+[data-view=today] ol.ex>li[data-ex]:not(.ck)>.sets{grid-column:2}
+[data-view=today] ol.ex>li[data-ex]:not(.ck)>.acts{grid-column:3;grid-row:1/3;margin:0;align-self:center}
+[data-view=today] ol.ex>li[data-ex]:not(.ck)>.acts [data-swap]{flex:0 0 48px;min-height:48px}
+
+/* ---------- 5. Nhẹ / Vừa / Nặng: màu nhấn thay vì trắng chói ---------- */
+[data-view=today] ol.ex>li>.mini{gap:6px;margin-top:8px}
+[data-view=today] ol.ex>li>.mini>span{font-size:13px;color:var(--mute);margin:0}
+[data-view=today] .mini button{border-radius:12px;background:transparent;border-color:var(--line);color:var(--ink)}
+[data-view=today] .mini button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--onred)}
+[data-view=today] .mini [data-feel]{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+[data-view=today] .mini [data-feel]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red)}
+[data-view=today] .mini [data-feel$="|nhe"]::before{background:var(--ok)}
+[data-view=today] .mini [data-feel$="|nang"]::before{background:var(--danger)}
+[data-view=today] .mini [data-feel][aria-pressed=true]::before{background:currentColor}
+[data-view=today] .mini [data-feel$="|nhe"][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#04201a)}
+[data-view=today] .mini [data-feel$="|nang"][aria-pressed=true]{background:var(--danger);border-color:var(--danger);color:light-dark(#fff,#2a0d00)}
+
+/* ---------- 6. Ghi chi tiết hiệp: khối nền nhẹ, ô số đọc được ---------- */
+[data-view=today] ol.ex>li>.logrow{margin-top:10px;padding:10px 12px;gap:8px;background:var(--shade);border-radius:14px}
+[data-view=today] .logrow>span.small.mute{font-size:12.5px;line-height:1.35}
+[data-view=today] .logrow .kgin{background:var(--card)}
+[data-view=today] .setb{background:var(--card);border-radius:12px}
+[data-view=today] .setb input{font-weight:700;width:52px}
+[data-view=today] .setb input::placeholder{color:var(--ink);opacity:.5}
+[data-view=today] .setb button{background:var(--soft);color:var(--redink)}
+[data-view=today] .setb.done button{background:var(--ok);color:light-dark(#fff,#04201a)}
+[data-view=today] .logrow .pain{margin-left:auto}
+
+/* ---------- 7. Khởi động / cardio / giãn cơ: icon trái, ✓ phải, thẳng cột với ảnh bài ---------- */
+[data-view=today] ol.ex>li.wu.ck{grid-template-columns:56px minmax(0,1fr) 48px;column-gap:12px;row-gap:0;align-items:center;padding:10px 0}
+[data-view=today] ol.ex>li.wu.ck::before{grid-column:1;grid-row:1/3;content:"🔥";width:56px;height:44px;min-width:0;margin:0;border-radius:12px;background:var(--shade);display:grid;place-items:center;font-size:20px}
+[data-view=today] ol.ex>li.wu.ck:has([data-wck=cardio])::before,[data-view=today] ol.ex>li.wu.ck:has([data-wck=walk])::before{content:"🚶"}
+[data-view=today] ol.ex>li.wu.ck:has([data-wck=cool])::before,[data-view=today] ol.ex>li.wu.ck:has([data-wck=stretch])::before{content:"🧘"}
+[data-view=today] ol.ex>li.wu.ck>.ckb{grid-column:3;grid-row:1/3;align-self:center}
+[data-view=today] ol.ex>li.wu.ck>span:not(.sets){grid-column:2;grid-row:1;align-self:end;font-weight:700;line-height:1.3}
+[data-view=today] ol.ex>li.wu.ck>span:not(.sets)>br,[data-view=today] ol.ex>li.wu.ck>span:not(.sets)>.mute{display:none}
+[data-view=today] ol.ex>li.wu.ck>.sets{grid-column:2;grid-row:2;align-self:start;white-space:nowrap;font-size:14px;font-weight:600;color:var(--mute);text-align:start;max-width:none}
+[data-view=today] ol.ex>li.wu.ck .wmin{width:64px;margin:4px 4px 0 0}
+[data-view=today] ol.ex>li.wu.ck button.link{text-decoration:none;min-height:44px;align-items:flex-end;font-weight:700;color:var(--ink)}
+[data-view=today] ol.ex>li.wu.ck.fin2>span:not(.sets){opacity:.7}
+/* dòng chú thích (không có ô tích): bỏ chấm lạc chỗ, chiếm cả hàng */
+[data-view=today] ol.ex>li.wu:not(.ck)::before{display:none}
+[data-view=today] ol.ex>li.wu:not(.ck){display:block}
+
+/* ---------- 8. Thanh Lưu dính đáy ---------- */
+[data-view=today] #tFinish:has(#wDone){box-shadow:0 -8px 20px #0000001f}
+[data-view=today] #tFinish #wDone{font-size:16px;font-weight:700}
+@media(max-width:700px){[data-view=today] #tFinish #wCancel{max-width:none;white-space:nowrap;font-size:13.5px;color:var(--mute)}}
+[data-view=today] #tFinish>[data-test=workout-log]>.note{font-size:13.5px}
+
+/* ---------- 9. Kết quả sau lưu: gọn, nút sửa nhỏ ---------- */
+[data-view=today] #tFinish>.note.ok{padding:14px 16px;border-radius:16px}
+[data-view=today] #tFinish>.note.ok>b{display:block;font-size:16px;line-height:1.35}
+[data-view=today] #tFinish>.note.ok ul.tips{margin-top:8px;padding-left:18px}
+[data-view=today] #tFinish>.note.ok ul.tips li{margin:5px 0;line-height:1.45}
+[data-view=today] #tFinish #wUndo{background:none;border:0;padding:0 4px;min-height:44px;color:var(--mute);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- 10. Bảng giờ nghỉ: thẻ tối đúng tông, 1 dòng, thanh tiến trình, không che nút Lưu ---------- */
+#timer{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:8px 8px 10px 14px;gap:10px;box-shadow:0 10px 30px #0000004d;overflow:hidden}
+#timer::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--p,1) * 100%);background:var(--red);transition:width .25s linear}
+#timer>div:first-child{display:flex;flex-direction:column;line-height:1.05}
+#timer>div:first-child>br{display:none}
+#timer>div:first-child>.small{display:none}
+#timer #tmV{font-size:26px;min-width:66px;color:var(--redink);font-variant-numeric:tabular-nums}
+#timer #tmEx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:13px;line-height:1.3}
+#timer #tmAdd{color:var(--ink)!important;border-color:var(--line)!important;padding:6px 10px}
+#timer #tmSkip{padding:6px 14px}
+/* có thanh Lưu: đẩy bảng nghỉ lên NGAY TRÊN thanh Lưu */
+@media(max-width:700px){
+ body:has(section[data-view=today].on #tFinish #wDone) #timer{bottom:calc(140px + env(safe-area-inset-bottom))}
+ body:has(#timer:not([hidden])) main.wrap{padding-bottom:calc(180px + env(safe-area-inset-bottom))}
+}
+
+/* ---------- 360 px ---------- */
+@media(max-width:374px){
+ [data-view=today] .wd{font-size:10px;padding-inline:0}
+ [data-view=today] .wd b{font-size:11.5px}
+ [data-view=today] .week{gap:3px}
+ [data-view=today] .acts button.link.swp{flex-basis:46px}
+ [data-view=today] .acts button.link.swp[data-rest]{font-size:13.5px;padding:0 8px}
+ [data-view=today] #tTitle{font-size:27px}
+ [data-view=today] #tFinish #wDone{font-size:15px;padding:8px 10px}
+ [data-view=today] #tFinish #wCancel{font-size:13px;padding:6px 8px}
+}
+
+
+body section[data-view=today] div#tActs.row{flex-wrap:wrap!important;overflow:visible!important}body section[data-view=today] div#tActs.row > .btn{flex:1 1 auto!important;white-space:nowrap}
+
+@media (max-width:380px){.week{gap:2px!important}.week .wd{min-width:44px!important;padding-left:0!important;padding-right:0!important}}
 </style>
 </head>
 <body>
@@ -298,7 +1088,7 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
         <div><span class="tag" id="tDate"></span> <span class="tag" id="tPhase" data-test="phase"></span><h2 id="tTitle" style="margin-top:8px">Đang tải…</h2><p class="mute" id="tMeta" style="margin:6px 0 0"></p></div>
         <div class="row" id="tActs"></div>
       </div>
-      <div class="week" id="tWeek"></div>
+      <div class="week" id="tWeek"></div><a id="tKcalMini" class="small" href="#food" style="display:flex;align-items:center;min-height:44px;margin:0 0 4px;font-weight:600"></a><div id="tMiss"></div>
       <p class="note" id="tNote" hidden style="margin-top:12px"></p>
       <div class="note" id="tMake" hidden style="margin-top:12px" data-test="makeup"></div>
       <p class="small" id="tStreak" hidden style="margin:8px 0 0" data-test="streak"></p>
@@ -312,7 +1102,8 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
       <p class="small" id="tKcalTxt" style="margin:6px 0 0"></p>
       <div class="bar"><i id="tKcalBar" style="width:0"></i></div>
       <p class="small mute" id="tNext" style="margin:10px 0 0"></p>
-      <div class="row" style="margin-top:12px"><a class="btn" href="#food">Ghi bữa ăn</a></div>
+      <div class="row" style="margin-top:12px"><a class="btn" href="#food">🍽 Ghi bữa</a><button class="btn ghost" type="button" data-qgo="cam">📷 Chụp</button><button class="btn ghost" type="button" data-qgo="quick">🔍 Tìm món</button></div>
+      <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="tW" type="number" inputmode="decimal" step="0.1" placeholder="Cân sáng nay (kg)" aria-label="Cân nặng hôm nay" style="flex:1;min-width:0"><button class="btn ghost" type="button" id="tWSave" style="flex:none">Lưu cân</button></div>
     </div>
     <div class="card" id="tPT" data-test="pt-card" hidden></div>
     <div class="card" id="tMealRem" hidden data-test="meal-reminder"></div>
@@ -332,18 +1123,17 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
       <h2>Giai đoạn tập</h2>
       <p class="mute" id="phMeta" style="margin:6px 0 0"></p>
       <div class="phase" id="phBar"></div>
-      <p class="small" id="phDesc" style="margin:10px 0 0"></p>
+      <details class="lgd"><summary>Giai đoạn này tập thế nào?</summary><p class="small" id="phDesc" style="margin:0 0 8px"></p></details>
     </div>
     <div class="card big">
       <h2>Lộ trình từng ngày</h2>
       <p class="mute" id="plMeta"></p>
-      <div id="plNews"></div>
+      <div id="plNews"></div><div id="plSwaps"></div>
       <div id="plDays" class="road" data-test="roadmap"></div>
-      <details style="margin-top:6px" data-test="alt-table"><summary>Bảng bài thay thế cho từng máy</summary><div class="scroll"><table id="altTbl"></table></div></details>
+      <details style="margin-top:6px" data-test="alt-table"><summary>Bảng bài thay thế cho từng máy</summary><input type="search" id="altQ" aria-label="Tìm máy trong bảng bài thay thế" placeholder="Gõ tên máy để tìm…" style="width:100%;min-height:44px;margin:4px 0 8px"><div class="scroll"><table id="altTbl"></table></div></details>
 
       <details class="lgd"><summary>Cách đọc mức tạ: 1 bên hay tổng?</summary><ul class="tips lgdL"></ul></details>
-      <h3 style="margin-top:20px">Nguyên tắc an toàn</h3>
-      <ul class="tips" id="safety"></ul>
+      <details class="lgd saf"><summary>Nguyên tắc an toàn (<span id="safetyN">8</span>)</summary><ul class="tips" id="safety"></ul></details>
     </div>
   </div>
 </section>
@@ -390,7 +1180,7 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
         <div><label for="pTime">Giờ bắt đầu tập</label><input id="pTime" type="time"></div>
         <div><label for="pStart">Ngày bắt đầu chương trình</label><input id="pStart" type="date"></div>
       </div>
-      <div class="fld"><label for="pSplit">Kiểu lịch tập</label><select id="pSplit"><option value="auto">Tự động: Thân trên / Thân dưới khi tập ≥4 buổi</option><option value="full">Toàn thân mỗi buổi</option></select></div><div class="fld"><label for="pPhase">Giai đoạn</label><select id="pPhase"><option value="auto">Tự động theo tuần</option><option value="P1">Giai đoạn 1: Làm quen</option><option value="P2">Giai đoạn 2: Xây nền</option><option value="P3">Giai đoạn 3: Tăng tiến</option></select></div>
+      <div class="fld"><label for="pSplit">Kiểu lịch tập</label><select id="pSplit"><option value="auto">Tự động: Thân trên / Thân dưới khi tập ≥4 buổi (≤3 buổi: toàn thân)</option><option value="full">Toàn thân mỗi buổi</option></select></div><div class="fld"><label for="pPhase">Giai đoạn</label><select id="pPhase"><option value="auto">Tự động theo tuần</option><option value="P1">Giai đoạn 1: Làm quen</option><option value="P2">Giai đoạn 2: Xây nền</option><option value="P3">Giai đoạn 3: Tăng tiến</option></select></div>
     </div>
     <div class="card big" id="gymCard" data-test="gym-inventory">
       <h2>Dụng cụ ở nơi tập</h2>
@@ -407,7 +1197,7 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
       <div class="row" style="margin-top:12px">
         <label class="btn ghost" style="margin:0" data-test="gym-camera">Chụp phòng tập<input id="gymCam" type="file" accept="image/*" capture="environment" hidden></label>
         <label class="btn ghost" style="margin:0">Chọn ảnh có sẵn (tối đa 4)<input id="gymFiles" type="file" accept="image/*" multiple hidden></label>
-        <button class="btn ghost" id="gymNone" type="button" style="margin-left:auto">Bỏ hết máy</button>
+        <button class="btn ghost danger" id="gymNone" type="button" style="margin-left:auto">Bỏ hết máy</button>
       </div>
       </div>
       <div id="locHome" hidden>
@@ -448,6 +1238,7 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
     <div class="row"><label class="btn" style="margin:0">Chụp máy<input id="idCam" type="file" accept="image/*" capture="environment" hidden></label><label class="btn ghost" style="margin:0">Chọn ảnh<input id="idFile" type="file" accept="image/*" hidden></label></div><details class="camhelp small"><summary>Camera bị đen hoặc không mở?</summary><ol class="steps"><li>Vào Cài đặt iPhone → Claude → bật <b>Camera</b>.</li><li>Đóng app khác đang dùng camera (Zalo, FaceTime…), rồi tắt hẳn và mở lại Claude.</li><li>Vẫn không được: chụp bằng app Camera, rồi bấm <b>Chọn ảnh</b>.</li></ol></details>
     <p class="status mute" id="idSt"></p><div id="idRes"></div>
   </div>
+  <div class="msearch"><input id="mSearch" type="search" placeholder="Tìm máy: ép ngực, đạp đùi…" aria-label="Tìm máy theo tên" autocomplete="off" enterkeyhint="search"></div>
   <div class="chips seg" id="mFilter"></div>
   <div class="mgrid" id="mGrid"></div>
   <p class="small mute" style="margin-top:14px">Ảnh minh hoạ động tác: bộ dữ liệu mở free-exercise-db (public domain). Máy ở phòng bạn có thể trông khác: bấm vào máy rồi "Chụp máy này ở phòng bạn" để dùng ảnh của chính bạn.</p>
@@ -457,6 +1248,16 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
 <!-- ĂN UỐNG -->
 <section data-view="food">
   <div class="grid">
+    <div class="card ftop" id="fTop" data-test="food-top">
+      <h2 id="fTopH">Hôm nay bạn còn</h2>
+      <div class="kwrap">
+        <div class="kring" id="fRing" style="--p:0" role="img" aria-label=""><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="trk" cx="60" cy="60" r="52" pathLength="100"/><circle class="val" cx="60" cy="60" r="52" pathLength="100"/></svg><div class="kc"><b id="fLeft">—</b><span id="fLeftL">kcal còn lại</span></div></div>
+        <div class="kside"><p class="small" id="fSum" style="margin:10px 0 0"></p><div class="bar"><i id="fBar" style="width:0"></i></div></div>
+      </div>
+      <div class="macro" id="fMacro"></div>
+      <div class="facts" role="group" aria-label="Ghi bữa ăn"><button class="btn" type="button" data-fact="cam" data-test="act-cam">📷 Chụp</button><button class="btn ghost" type="button" data-fact="find" data-test="act-find">🔍 Tìm món</button><button class="btn ghost" type="button" data-fact="fav" data-test="act-fav">⭐ Hay ăn</button></div>
+      <div class="tags" id="qRecent" style="margin-top:12px"></div>
+    </div>
     <div class="card">
       <h2>Thêm bữa ăn</h2>
       <div class="drop" id="fDrop">
@@ -469,9 +1270,9 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
       <div class="fld"><label for="fNote">Ghi chú, hoặc tả món bằng chữ nếu không chụp ảnh</label><textarea id="fNote" placeholder="Ví dụ: 1 bát cơm đầy, thịt kho 3 miếng; hoặc ăn vặt: 2 cái bánh quy bơ"></textarea></div>
       <div class="row" style="margin-top:12px"><button class="btn" id="fGo" disabled data-test="analyze">Phân tích calo</button><button class="btn ghost" id="fClear" type="button" hidden data-test="discard">Bỏ, không lưu</button></div><p class="status" id="fSt" role="status" aria-live="polite"></p>
       <div id="fRes"></div>
-      <details style="margin-top:16px" id="qBox"><summary>Thêm nhanh món quen (không cần ảnh)</summary>
+      <details style="margin-top:14px" id="qBox"><summary>Thêm nhanh món quen (không cần ảnh)</summary>
         <div class="form" style="margin-top:8px">
-          <div style="grid-column:1/-1"><label for="qSearch">Tìm món</label><input id="qSearch" type="search" placeholder="Gõ vài chữ, ví dụ: phở, trứng, bánh" autocomplete="off" data-test="q-search"><div class="tags" id="qRecent" style="margin-top:6px"></div><details id="qMy" hidden style="margin-top:6px"><summary class="small">Quản lý Món của tôi</summary><div class="tags" id="qMyL" style="margin-top:6px"></div></details></div><div style="grid-column:1/-1"><label for="qFood">Món</label><select id="qFood"></select></div>
+          <div style="grid-column:1/-1"><label for="qSearch">Tìm món</label><input id="qSearch" type="search" placeholder="Gõ vài chữ, ví dụ: phở, trứng, bánh" autocomplete="off" data-test="q-search"><details id="qMy" hidden style="margin-top:6px"><summary class="small">Quản lý Món của tôi</summary><div class="tags" id="qMyL" style="margin-top:6px"></div></details></div><div style="grid-column:1/-1"><label for="qFood">Món</label><select id="qFood"></select></div>
           <div><label for="qMul">Số phần / số cái</label><select id="qMul"><option value="0.5">½</option><option value="0.75">¾</option><option value="1" selected>1</option><option value="1.5">1,5</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
           <div><label for="qTime">Giờ ăn</label><input id="qTime" type="time"></div>
         </div>
@@ -480,9 +1281,6 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
     </div>
     <div class="card">
       <div class="row sb"><h2>Nhật ký ăn</h2><input id="fDay" type="date" style="width:auto" aria-label="Ngày"></div>
-      <p class="small" id="fSum" style="margin:10px 0 0"></p>
-      <div class="bar"><i id="fBar" style="width:0"></i></div>
-      <div class="macro" id="fMacro"></div>
       <details class="burn" data-test="burn"><summary>Calo vận động từ Apple Watch / app Sức khoẻ</summary>
        <div class="row" style="margin-top:6px"><label for="fBurn" class="small">Năng lượng hoạt động (kcal)</label><input id="fBurn" type="number" inputmode="numeric" min="0" max="5000" placeholder="ví dụ 520" style="width:120px"></div>
        <p class="small mute" id="fBurnTx" style="margin:6px 0 0"></p></details>
@@ -514,7 +1312,7 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
       <details style="margin-top:8px" id="rDayTBox"><summary class="small">Mỗi ngày một giờ khác nhau?</summary><div class="form" id="rDayT" style="margin-top:6px"></div></details>
       <label class="pain" style="margin-top:10px"><input type="checkbox" id="rPre"> Nhắc thêm bữa nhẹ trước tập (90 phút trước giờ tập)</label>
       <p class="small" style="margin:10px 0 6px">Ngày tập: <b id="rDays"></b> · <span id="rDur"></span> mỗi buổi <a href="#profile">(đổi ở Thông tin của tôi)</a></p>
-      <div class="row" style="margin-top:12px"><button class="btn" id="rSync" data-test="sync">Đồng bộ vào Google Calendar</button><button class="btn ghost" id="rDel" hidden>Xoá nhắc nhở</button><button class="btn ghost" id="rIcs" type="button" data-test="ics">Tải file lịch (.ics)</button></div><p class="small mute" style="margin:6px 0 0">File .ics mở được bằng Lịch của iPhone hoặc bất kỳ app lịch nào, không cần Google.</p>
+      <div class="row" style="margin-top:12px"><button class="btn" id="rSync" data-test="sync">Đồng bộ vào Google Calendar</button><button class="btn ghost danger" id="rDel" hidden>Xoá nhắc nhở</button><button class="btn ghost" id="rIcs" type="button" data-test="ics">Tải file lịch (.ics)</button></div><p class="small mute" style="margin:6px 0 0">File .ics mở được bằng Lịch của iPhone hoặc bất kỳ app lịch nào, không cần Google.</p>
       <p class="status" role="status" aria-live="polite" id="rSt"></p>
     </div>
     <div class="card">
@@ -535,7 +1333,7 @@ html{scroll-padding-top:64px;scroll-padding-bottom:180px}
     <div class="card">
       <h2>Dữ liệu</h2>
       <p class="small" id="sWhere" style="margin:0 0 10px"></p>
-      <div class="row"><button class="btn ghost" id="sExport" type="button">Tải bản sao dữ liệu</button><button class="btn ghost" id="sImport" type="button" data-test="import">Nhập lại bản sao</button><input type="file" id="sImpF" accept="application/json,.json" hidden><button class="btn ghost" id="sResetTr" type="button">Xoá lịch sử tập</button></div>
+      <div class="row"><button class="btn ghost" id="sExport" type="button">Tải bản sao dữ liệu</button><button class="btn ghost" id="sImport" type="button" data-test="import">Nhập lại bản sao</button><input type="file" id="sImpF" accept="application/json,.json" hidden><button class="btn ghost danger" id="sResetTr" type="button">Xoá lịch sử tập</button></div>
       <p class="mute small" style="margin:8px 0 0">"Xoá lịch sử tập" đưa mức tạ và giai đoạn về như mới bắt đầu; nhật ký ăn và thông tin của bạn vẫn giữ. Có nút Hoàn tác ngay sau khi xoá.</p>
       <p class="status" id="sSt" role="status" aria-live="polite"></p>
     </div>
@@ -643,7 +1441,7 @@ REQ.split_squat=['chair'];
 // thứ tự thay thế cho từng bài gốc (bài máy)
 const ALT={chest_press:['chest_press','db_bench','bb_bench','db_floor','pushup','band_chest'],pec_fly:['pec_fly','cable_fly','db_fly','pushup','band_chest'],
  shoulder_press:['shoulder_press','db_ohp','band_ohp','pike_pushup'],lateral:['lateral','db_lateral','band_lateral'],pushdown:['pushdown','db_ohe','band_pushdown','bench_dip'],
- lat_pd:['lat_pd','assist_pu','cable_pd','pullup','band_pulldown','plate_row','db_row','bag_row'],hip_thrust:['hip_thrust','glute_bridge','db_rdl'],row:['plate_row','row','cable_row','db_row','bb_row','band_row','bag_row'],
+ lat_pd:['lat_pd','assist_pu','cable_pd','pullup','band_pulldown','plate_row','db_row','bag_row'],hip_thrust:['hip_thrust','db_rdl','glute_bridge'],row:['plate_row','row','cable_row','db_row','bb_row','band_row','bag_row'],
  assist_pu:['assist_pu','lat_pd','cable_pd','pullup','band_pulldown','db_row','bag_row'],curl:['curl','db_curl','band_curl','bag_curl'],
  face_pull:['face_pull','rev_fly','db_rev_fly','band_pullapart','prone_ytw'],leg_press:['leg_press','smith_squat','goblet_squat','bb_squat','bw_squat'],
  smith_squat:['smith_squat','goblet_squat','bb_squat','leg_press','split_squat','bw_squat'],leg_ext:['leg_ext','split_squat','bulgarian','goblet_squat','bw_squat'],
@@ -714,8 +1512,9 @@ function painNow(){const p=P.pain;return p&&p.area&&PAIN[p.area]&&p.until>=today
 function painOK(id){const p=painNow();return !p||!PAIN[p.area].avoid.includes(id)}
 function resolve(pat,ctx,used,ph){
  const pref=[];const ts=P.tmpSwap;if(ctx.isToday&&ts&&ts.date===today()&&ts.map?.[pat])pref.push(ts.map[pat]);
- const sw=P.swap?.[swapKey(pat,ctx)];if(sw&&!(ctx.list||[]).includes(sw))pref.push(sw);
- for(const id of [...pref,...(ALT[pat]||[pat])])if(EX[id]&&!used.has(id)&&exOK(id,ctx,ph)&&painOK(id))return id;
+ const tmp=pref.length;const sw=P.swap?.[swapKey(pat,ctx)];if(sw&&!tmp&&used.has(sw))return '__skip';if(sw)pref.push(sw);
+ for(const id of [...pref,...(ALT[pat]||[pat])])if(EX[id]&&!used.has(id)&&exOK(id,ctx,ph)&&painOK(id)){if(tmp&&id===pref[0])return id;let x=id;
+  for(let n=0;n<4;n++){const t=P.swapEx?.[swapKey(x,ctx)];if(!t||t===x||!EX[t]||!exOK(t,ctx,ph)||!painOK(t))break;if(used.has(t))return '__skip';x=t}return x}
  const pn=painNow();if(pn&&(ALT[pat]||[pat]).some(id=>PAIN[pn.area].avoid.includes(id)))for(const id of PAIN[pn.area].safe)if(EX[id]&&!used.has(id)&&exOK(id,ctx,ph))return id;
  return null;
 }
@@ -937,12 +1736,12 @@ function weekPlan(k){
  else if(ph.id==='P1'){
   const sd=spaced(days,Math.min(n,3));const seq=ph.wk%2?['F1','F2','F1']:['F2','F1','F2'];
   const keep=[];sd.forEach(d=>{if(keep.some(x=>adj(x,d)))warn.push(DOWF[d]+' liền ngày tập trước nên chuyển thành cardio nhẹ. Nên giãn cách, ví dụ T2–T4–T6.');else keep.push(d)});
-  let i=0;days.forEach(d=>{map[d]=keep.includes(d)?seq[i++]:'CARDIO'});
+  const sq=keep.length<3?['F1','F2']:seq;let i=0;days.forEach(d=>{map[d]=keep.includes(d)?sq[i++]:'CARDIO'});
   if(n>3)warn.unshift('Giai đoạn làm quen chỉ cần 3 buổi tạ; các ngày còn lại là cardio nhẹ để cơ hồi phục.');
  }else{
   const S=ph.id==='P3'?{1:['FA'],2:['FA','FB'],3:['FA','FB','FC'],4:['UP','LOW','UP','LOW'],5:['UP','LOW','PUSH','PULL','LEGS'],6:['PUSH','PULL','LEGS','PUSH','PULL','LEGS'],7:['PUSH','PULL','LEGS','PUSH','PULL','LEGS','CARDIO']}
    :{1:['FA'],2:['FA','FB'],3:['FA','FB','FC'],4:['UP','LOW','UP','LOW'],5:['UP','LOW','CARDIO','UP','LOW'],6:['UP','LOW','CARDIO','UP','LOW','CARDIO'],7:['UP','LOW','CARDIO','UP','LOW','CARDIO','CARDIO']};
-  let sp=S[n].slice();
+  let sp=S[n].slice();if(P.split==='full'&&n>=4){const kp=[];spaced(days,3).forEach(d=>{if(!kp.some(x=>adj(x,d)))kp.push(d)});days.forEach(d=>{if(kp.length<3&&!kp.includes(d)&&!kp.some(x=>adj(x,d)))kp.push(d)});let j=0;sp=days.map(d=>kp.includes(d)?['FA','FB','FC'][j++]:'CARDIO')}
   const adjPairs=[];days.forEach((a,i)=>days.forEach((b,j)=>{if(i<j&&adj(a,b))adjPairs.push([i,j])}));
   if(n<=3&&adjPairs.length){let best=null,bs=1e9;
    for(let m=0;m<(1<<n);m++){const t=days.map((_,i)=>m>>i&1?'LOW':'UP');const bad=adjPairs.filter(([a,b])=>t[a]===t[b]).length;const nl=t.filter(x=>x==='LOW').length;const sc=bad*10+Math.abs(n-2*nl)+(t[0]==='LOW'?.1:0);if(sc<bs){bs=sc;best=t}}
@@ -1006,7 +1805,7 @@ const LEGEND=['<b>Cắm chốt ở X kg</b> (máy có chồng khối tạ): số
 function loadNote(ex,kg,it){
  const t=ltOf(ex);if(it&&it.light&&it.own)return 'Dùng tạ bạn có ở nhà (mức gần nhất với khoảng 80% mức ở phòng tập), số lần đã chỉnh theo tạ'; if(it&&it.light)return 'Tạ nhẹ cho buổi ở nhà (khoảng 80% mức ở phòng tập), tập liên tục, nghỉ ngắn';
  if(ex==='assist_pu')return 'Tạ hỗ trợ: càng nặng càng dễ, giảm dần để tiến bộ';
- if(t==='plate')return ex==='hip_thrust'?'Đĩa lắp 2 bên tay đòn; không tính khung máy':ex==='leg_press'?'Không tính trọng lượng xe trượt':'Không tính thanh Smith (thường 7–15 kg)';
+ if(t==='plate')return ex==='hip_thrust'?'Đĩa lắp 2 bên tay đòn; không tính khung máy':ex==='leg_press'?'Không tính trọng lượng xe trượt':ex==='plate_row'?'Đĩa lắp 2 bên tay đòn; không tính tay đòn':'Không tính thanh Smith (thường 7–15 kg)';
  if(t==='bar'&&ex==='bb_bench')return 'Luôn đặt thanh chặn an toàn hoặc có người hỗ trợ';
  if(t==='bar'&&ex==='bb_squat')return 'Tập trong giá squat, đặt thanh chặn ngang tầm hông khi ngồi';
  if(ex==='pushup')return 'Chưa đủ 8 lần: chống gối hoặc chống tay lên bàn';
@@ -1026,7 +1825,7 @@ function session(key,ph,ctx){
   const cr=(TR.carry||[]).filter(p=>list.includes(p));const fc=list.find(p=>EX[p][2]==='C'&&!cr.includes(p));const ord=cr.length?[...list.filter(p=>EX[p][2]==='C'&&!cr.includes(p)),...cr,...list.filter(p=>EX[p][2]!=='C'&&!cr.includes(p))]:list;
   for(const pat of ord){
    if(items.length>=cap)break;
-   const ex=resolve(pat,ctx,used,ph);if(!ex){miss.push(pat);continue}
+   if(used.has(pat))continue;const ex=resolve(pat,ctx,used,ph);if(ex==='__skip')continue;if(!ex){miss.push(pat);continue}
    const d=dose(ex,ph);if(ctx.home){d.rest=30;if(LOAD[ex]&&!ph.deload)d.reps=[12,15];const hp=Math.min(3,TR.hp?.[ex]||0);if(hp&&!ph.deload)d.reps=[d.reps[0]+2*hp,d.reps[1]+2*hp];d.hp=TR.hp?.[ex]||0}
    const tw=(d.kind==='C'&&firstC&&!short&&LOAD[ex]&&!ctx.home)?3:0;
    const t=ctx.home?(d.sets*(d.kind==='C'?1.2:1)+.5)*slow:(d.sets*((d.kind==='C'?.75:.6)+d.rest/60)+(short?1.5:2)+tw)*slow;
@@ -1100,10 +1899,10 @@ function exRows(s,live,tk){
   const ctl=ck?`<button type="button" class="ckb ${st==='done'?'on':st==='skip'?'sk':''}" data-ck="${it.id}" aria-pressed="${st==='done'}" aria-label="Đã tập ${esc(e[0])}" data-test="check">${st==='done'?'✓':st==='skip'?'✕':''}</button>`:'';
   const mini=!ck?'':st==='skip'?`<div class="mini" role="group" aria-label="Lý do"><span>Vì sao không tập được?</span>${whyFor(it.id).map(([k,n])=>`<button type="button" data-why="${it.id}|${k}" aria-pressed="${w.why===k}">${n}</button>`).join('')}<button type="button" data-ck0="${it.id}">Bỏ đánh dấu</button></div>${(w.why==='pain'||w.pain)?`<div class="mini" role="group" aria-label="Đau ở đâu"><span>Đau ở đâu?</span>${Object.entries(PAIN).map(([k,v])=>`<button type="button" data-parea="${it.id}|${k}" aria-pressed="${w.area===k}">${v.n}</button>`).join('')}</div>`:''}`
    :st==='done'?`<div class="mini" role="group" aria-label="Cảm nhận mức tạ"><span>Mức tạ bạn thấy thế nào?</span>${FEEL.map(([k,n])=>`<button type="button" data-feel="${it.id}|${k}" aria-pressed="${w.feel===k}">${n}</button>`).join('')}</div>`:'';
-  r.push(`<li class="${ck?'ck ':''}${st==='done'||allDone?'fin ':''}${st==='skip'?'skip':''}" data-test="exercise" data-ex="${it.id}">${ctl}<span><button class="thumb" type="button" ${mach?`data-m="${e[1]}"`:`data-x="${it.id}"`} aria-label="Xem hình ${esc(e[0])}">${exPic(it.id)}</button><button class="link nm" ${mach?`data-m="${e[1]}"`:`data-x="${it.id}"`}>${esc(e[0])}</button><br><span class="mute small">${esc(sub)} · nghỉ ${it.rest} giây · còn sức thêm ${it.rir} lần mỗi hiệp${it.warmup?' · làm nóng 2 hiệp nhẹ trước':''}</span>${nt?`<br><span class="mute small">${esc(nt)}</span>`:''}</span>
+  r.push(`<li class="${ck?'ck ':''}${st==='done'||allDone?'fin ':''}${st==='skip'?'skip':''}" data-test="exercise" data-ex="${it.id}">${ctl}<span><button class="thumb" type="button" ${mach?`data-m="${e[1]}"`:`data-x="${it.id}"`} aria-label="Xem hình ${esc(e[0])}">${exPic(it.id)}</button><button class="link nm" ${mach?`data-m="${e[1]}"`:`data-x="${it.id}"`}>${esc(e[0])}</button>${it.id!==it.pat?`<span class="swpn small" style="display:block;color:var(--acc,#0e7490);font-weight:600">⇄ thay cho ${esc(EX[it.pat][0])}</span>`:''}<br><span class="mute small">${esc(sub)} · nghỉ ${it.rest} giây · còn sức thêm ${it.rir} lần mỗi hiệp${it.warmup?' · làm nóng 2 hiệp nhẹ trước':''}</span>${nt?`<br><span class="mute small">${esc(nt)}</span>`:''}</span>
   <span class="sets"><span class="kg" data-test="weight">${fmtLoad(it.id,it.kg).split(' · ').map((x,i)=>i?`<small>${esc(x)}</small>`:esc(x)).join('')}</span>${it.sets} hiệp × ${rr(it.reps)} lần${it.hp>=4?`<small>hạ chậm 3 giây</small>`:``}</span>
-  <div class="acts"><button class="link swp" type="button" data-swap="${it.pat}|${s.day}|${tk||s.isT?1:0}" data-test="swap" aria-label="Đổi bài ${esc(e[0])}">⇄ Đổi bài</button>${ck&&st!=='skip'&&st!=='done'?`<button class="link swp" type="button" data-skip="${it.id}" data-test="skip" aria-label="Không tập được ${esc(e[0])}">✕ Không tập</button>`:''}${ck&&!w.det&&st!=='skip'?`<button class="link swp" type="button" data-rest="${it.id}" data-test="rest" aria-label="Bắt đầu nghỉ ${it.rest} giây">⏱ Nghỉ ${it.rest>=60?Math.round(it.rest/60*10)/10+' phút':it.rest+' giây'}</button>`:''}${ck&&st!=='skip'?`<button class="link swp" type="button" data-det="${it.id}" aria-expanded="${!!w.det}" aria-label="${w.det?'Ẩn ô ghi':'Ghi số lần và kg'} ${esc(e[0])}">${w.det?'▴ Ẩn ô ghi':'✎ Ghi số lần'}</button>`:''}</div>${mini}${w&&w.det&&st!=='skip'?`<div class="logrow" data-test="workout-log">${LOAD[it.id]?`<label class="small" style="margin:0" for="kg_${it.id}">${unitLbl(it.id)}</label><input class="kgin" id="kg_${it.id}" type="number" inputmode="decimal" step="0.5" value="${w.kg}" data-kg="${it.id}">`:''}
-   <span class="small mute" style="flex-basis:100%">Ô số: số lần bạn làm được (để trống = đủ ${it.reps[1]}). Bấm ô số hiệp khi xong hiệp đó.</span>${w.reps.map((v,i)=>`<span class="setb ${w.done[i]?'done':''}"><input type="number" inputmode="numeric" aria-label="Số lần hiệp ${i+1}" placeholder="${it.reps[1]}" value="${v??''}" data-rep="${it.id}:${i}"><button type="button" data-set="${it.id}:${i}" aria-pressed="${!!w.done[i]}" aria-label="Xong hiệp ${i+1}">${w.done[i]?'✓':i+1}</button></span>`).join('')}
+  <div class="acts"><button class="link swp" type="button" data-swap="${it.pat}|${s.day}|${tk||s.isT?1:0}|${s.k||""}" data-test="swap" aria-label="Đổi bài ${esc(e[0])}">⇄ Đổi bài</button>${ck&&st!=='skip'&&st!=='done'?`<button class="link swp" type="button" data-skip="${it.id}" data-test="skip" aria-label="Không tập được ${esc(e[0])}">✕ Không tập</button>`:''}${ck&&!w.det&&st!=='skip'?`<button class="link swp" type="button" data-rest="${it.id}" data-test="rest" aria-label="Bắt đầu nghỉ ${it.rest} giây">⏱ Nghỉ ${it.rest>=60?Math.floor(it.rest/60)+':'+String(it.rest%60).padStart(2,'0'):it.rest+' giây'}</button>`:''}${ck&&st!=='skip'?`<button class="link swp" type="button" data-det="${it.id}" aria-expanded="${!!w.det}" aria-label="${w.det?'Ẩn ô ghi':'Ghi số lần và kg'} ${esc(e[0])}">${w.det?'Ẩn ô ghi':'✎ Ghi số lần'}</button>`:''}</div>${mini}${w&&w.det&&st!=='skip'?`<div class="logrow" data-test="workout-log">${LOAD[it.id]?`<label class="small" style="margin:0" for="kg_${it.id}">${unitLbl(it.id)}</label><input class="kgin" id="kg_${it.id}" type="number" inputmode="decimal" step="0.5" value="${w.kg}" data-kg="${it.id}">`:''}
+   <span class="small mute" style="flex-basis:100%">Gõ số lần đã làm (trống = đủ ${it.reps[1]}). Xong hiệp nào, bấm số của hiệp đó.</span>${w.reps.map((v,i)=>`<span class="setb ${w.done[i]?'done':''}"><input type="number" inputmode="numeric" aria-label="Số lần hiệp ${i+1}" placeholder="${it.reps[1]}" value="${v??''}" data-rep="${it.id}:${i}"><button type="button" data-set="${it.id}:${i}" aria-pressed="${!!w.done[i]}" aria-label="Xong hiệp ${i+1}">${w.done[i]?'✓':i+1}</button></span>`).join('')}
    <label class="pain"><input type="checkbox" data-pain="${it.id}" ${w.pain?'checked':''}> Đau khớp</label>${w.pain?`<div class="mini" role="group" aria-label="Đau ở đâu"><span>Đau ở đâu?</span>${Object.entries(PAIN).map(([k,v])=>`<button type="button" data-parea="${it.id}|${k}" aria-pressed="${w.area===k}">${v.n}</button>`).join('')}</div>`:''}</div>`:''}</li>`)});
  if(s.miss&&s.miss.length)r.push(`<li class="wu"><span class="small mute">Bỏ qua vì thiếu dụng cụ: ${s.miss.map(p=>esc(EX[p][0])).join(', ')}. Thêm dụng cụ ở Hồ sơ › Dụng cụ ở nơi tập.</span><span></span></li>`);
  if(s.cardio)r.push(`${wuLi(tk,'cardio','cardio')}<span><button class="link" data-m="${s.cardio.m}">Cardio: ${esc(MM[s.cardio.m].n)}</button><br><span class="mute small">${s.home?(painNow()?.area==='goi'?'đi bộ nhanh tại chỗ, đánh tay, không nhảy · nhịp vừa':'đi bộ nhanh tại chỗ, bước lên xuống ghế, nhảy dây không dây · nhịp vừa, vẫn nói chuyện được'):s.key==='CARDIO'?'nhịp vừa, vẫn nói chuyện được':'đi dốc hoặc nhịp đều'}</span></span>${wmin(tk,'cardio',s.cardio.min)}</li>`);
@@ -1114,8 +1913,12 @@ function exRows(s,live,tk){
 function renderRoad(){
  const tk=today();const out=[];let lastPh=null;const ICON={gym:'Phòng tập',home:'Ở nhà'};
  const lm=TR.lastMsg;
- $('plNews').innerHTML=lm&&lm.lines&&lm.lines.length?`<div class="note ok" style="margin-top:10px"><b>Cập nhật theo buổi ${lm.date===tk?'hôm nay':pd(lm.date).toLocaleDateString('vi-VN')}:</b> ${esc(lm.lines.filter(l=>!/→/.test(l)).slice(0,3).join(' '))}</div>`:'<p class="small mute" style="margin:8px 0 0">Tích bài đã tập ở tab Hôm nay: các ngày sau sẽ tự xếp lại số bài, thứ tự và mức tạ.</p>';
+ {const pre=['g:','h:'];const L=[...Object.entries(P.swap||{}).map(([k,v])=>['s',k,k.slice(2),v]),...Object.entries(P.swapEx||{}).map(([k,v])=>['x',k,k.slice(2),v])].filter(x=>EX[x[2]]&&EX[x[3]]);
+  {const HAM=['leg_curl','db_rdl','bb_rdl'],LOWP=['leg_press','smith_squat','squat','hip_thrust','goblet_squat'];let lo=0,ha=0;for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()+i);const s=weekPlan(ymd(d)).map[d.getDay()];if(!s)continue;if(s.items.some(it=>LOWP.includes(it.id)))lo++;if(s.items.some(it=>HAM.includes(it.id)))ha++}
+ $('plSwaps').innerHTML=(lo&&!ha?`<p class="small" data-test="hamwarn" style="margin:8px 0;color:var(--warn)">⚠ Tuần này không có bài đùi sau (móc đùi / RDL) do đã đổi bài. Nên giữ 1 bài để cân bằng cơ, đỡ đau lưng.</p>`:'')+(L.length?`<details class="miss" data-test="swaps"><summary>Bài đã đổi cho mọi buổi (${L.length})</summary>${L.map(([t,k,a,b])=>`<div class="row sb" style="margin:6px 0;flex-wrap:nowrap"><span class="small">${esc(EX[a][0])} → <b>${esc(EX[b][0])}</b>${k[0]==='h'?' · ở nhà':''}</span><button class="btn ghost" data-unswap="${t}|${k}" aria-label="Dùng lại ${esc(EX[a][0])}" title="Dùng lại bài cũ">Dùng lại bài cũ</button></div>`).join('')}</details>`:'')}}
+ $('plNews').innerHTML=lm&&lm.lines&&lm.lines.length?`<div class="note ok" style="margin-top:10px"><b>Cập nhật theo buổi ${lm.date===tk?'hôm nay':pd(lm.date).toLocaleDateString('vi-VN')}:</b> ${esc(lm.lines.filter(l=>!/→/.test(l)).slice(0,3).join(' '))}</div>`:'';
  let firstNext=true;
+ const wasOpen=new Set([...document.querySelectorAll('details.rd[open][data-k]')].map(x=>x.dataset.k));
  for(let i=-7;i<=13;i++){const dt=new Date();dt.setDate(dt.getDate()+i);const k=ymd(dt);const dow=dt.getDay();
   const W=weekPlan(k);const s=W.map[dow];const rec=TR.sess?.[k];const done=TR.done?.[k]||(TR.cardio?.[k]&&'CARDIO');
   const lab=(i===0?'Hôm nay · ':i===1?'Ngày mai · ':'')+DOWF[dow]+', '+dt.getDate()+'/'+(dt.getMonth()+1);
@@ -1127,17 +1930,24 @@ function renderRoad(){
    out.push(`<div class="rd past"><div class="row sb"><span><span class="dt">${esc(lab)}</span><br>${esc(t||'Buổi tập')}</span>${stx}</div>${acx.length?`<span class="small mute">✓ ${esc([...new Set(acx)].join(' · '))}</span><br>`:''}${rec&&rec.skip&&rec.skip.length?`<span class="small mute">Bỏ: ${esc(rec.skip.map(p=>EX[p]?.[0]||p).join(', '))}</span>`:''}</div>`);continue}
   if(lastPh!==null&&W.ph.id!==lastPh)out.push(`<p class="phx">Bắt đầu: ${esc(W.ph.label)}</p>`);
   lastPh=W.ph.id;
-  if(!s){const ac=TR.act?.[k]?.d||{};out.push(`<div class="rd rest">${esc(lab)} · Nghỉ${i===0?': ngủ đủ, đi bộ nhẹ (tích ở tab Hôm nay)':''}${ac.walk||ac.stretch?' · ✓ '+['walk','stretch'].filter(x=>ac[x]).map(x=>WUN[x]).join(', '):''}</div>`);continue}
-  const isDone=i===0&&done;const open=!isDone&&firstNext&&i!==0;if(!isDone&&i!==0)firstNext=false;
-  const where=s.key==='CARDIO'?'':' · '+(s.home?ICON.home:ICON.gym);
-  out.push(`<details class="rd ${i===0?'now':''}" data-test="session" ${open?'open':''}><summary><span><span class="dt">${esc(lab)} · ${esc(tOf(s.day))}${where}</span><br>${esc(s.title)}</span><span class="st ${isDone?'ok':''}">${isDone?'✓ Đã tập':s.items.length?s.items.length+' bài':s.cardio?s.cardio.min+' phút':''}</span></summary>${i===0&&!isDone?'<p class="small" style="margin:4px 0 0"><a href="#today">Mở tab Hôm nay để tích bài đã tập →</a></p>':''}<ol class="ex">${exRows(i===0?{...s,isT:1}:s,false)}</ol></details>`);
+  if(!s){const ac=TR.act?.[k]?.d||{};out.push(`<div class="rd rest" data-k="${k}">${esc(lab)} · Nghỉ${i===0?': ngủ đủ, đi bộ nhẹ (tích ở tab Hôm nay)':''}${ac.walk||ac.stretch?' · ✓ '+['walk','stretch'].filter(x=>ac[x]).map(x=>WUN[x]).join(', '):''}</div>`);continue}
+  const isDone=i===0&&done;const open=window.__planOpen===k||(wasOpen.size?wasOpen.has(k):(!isDone&&firstNext&&i!==0&&s.key!=='CARDIO'));if(!isDone&&i!==0&&s.key!=='CARDIO')firstNext=false;
+  const where=s.home?' · Ở nhà':'';
+  out.push(`<details class="rd ${i===0?'now':''}" data-test="session" data-k="${k}" ${open?'open':''}><summary><span><span class="dt">${esc(lab)} · ${esc(tOf(s.day))}${where}</span><br>${esc(s.title)}</span><span class="st ${isDone?'ok':''}">${isDone?'✓ Đã tập':s.items.length?s.items.length+' bài':s.cardio?s.cardio.min+' phút':''}</span></summary>${i===0&&!isDone?'<p class="small" style="margin:4px 0 0"><a href="#today">Mở tab Hôm nay để tích bài đã tập →</a></p>':''}<ol class="ex">${exRows(i===0?{...s,isT:1,k}:{...s,k},false)}</ol></details>`);
  }
  $('plDays').innerHTML=out.join('')||'<p class="mute">Chọn ngày tập ở tab Hồ sơ.</p>';
 }
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-wd]');if(!b)return;window.__planOpen=b.dataset.wd;if(location.hash!=='#plan')location.hash='#plan';renderAll();setTimeout(()=>document.querySelector(`details.rd[data-k="${b.dataset.wd}"],div.rd[data-k="${b.dataset.wd}"]`)?.scrollIntoView({block:'center',behavior:'smooth'}),250)});
+function renderMiss(){const box=$('tMiss');if(!box)return;const g=P.gym||GYM_MACH;const ms=new Set();
+ for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()+i);const s=weekPlan(ymd(d)).map[d.getDay()];if(s&&!s.home)for(const it of s.items){const m=EX[it.id][1];if(m&&MM[m]&&GYM_MACH.includes(m))ms.add(m)}}
+ const off=GYM_MACH.filter(m=>!g.includes(m)&&Object.keys(EX).some(id=>EX[id][1]===m));const wasO=box.querySelector('details')?.open;
+ if(!ms.size&&!off.length){box.innerHTML='';return}
+ box.innerHTML=`<details class="miss" data-test="miss-mach" ${wasO?'open':''}><summary>Phòng tập thiếu máy? Chạm 1 lần để bỏ khỏi cả chương trình</summary><p class="small mute" style="margin:6px 0">Máy dùng trong 2 tuần tới. Bỏ máy nào thì mọi buổi tự đổi sang bài khác cùng nhóm cơ.</p><div class="mrow">${[...ms].map(m=>`<button type="button" class="tag" data-gymtog="${m}" aria-pressed="true">✓ ${esc(MM[m].n)}</button>`).join('')}${off.map(m=>`<button type="button" class="tag off" data-gymtog="${m}" aria-pressed="false">✕ ${esc(MM[m].n)} <span class="small">(thêm lại)</span></button>`).join('')}</div></details>`}
 function weekStrip(plan){
  const td=new Date().getDay();const mon=new Date();mon.setDate(mon.getDate()-((td+6)%7));
  return ORDER.map((d,i)=>{const dt=new Date(mon);dt.setDate(mon.getDate()+i);const done=TR.done?.[ymd(dt)]||TR.cardio?.[ymd(dt)];const s=plan[d];
-  return `<div class="wd ${s?(s.key==='CARDIO'?'cardio':'train'):''} ${d===td?'today':''}"><b>${DOW[d]}</b>${s?esc(s.key==='CARDIO'?'Đi bộ':s.title.split(':')[0]):'Nghỉ'}${done?'<i aria-label="Đã tập">✓</i>':''}</div>`}).join('');
+  const k=ymd(dt);const sd=k===today()?s:(TR.skip?.[k]&&!done?null:weekPlan(k).map[d]);
+  return `<button type="button" class="wd ${sd?(sd.key==='CARDIO'?'cardio':'train'):''} ${d===td?'today':''}" data-wd="${k}" aria-label="Xem ${DOWF[d]}"><b>${DOW[d]}</b>${sd?esc(sd.key==='CARDIO'?'Đi bộ':sd.title.replace(/^Tập bù \(thay cardio\): /,'Bù: ').replace(/Thân trên/,'Trên').replace(/Thân dưới/,'Dưới').split(':')[0]):'Nghỉ'}${done?'<i aria-label="Đã tập">✓</i>':''}</button>`}).join('');
 }
 function renderAll(){
  {const tk=today(),sk=TR.skip?.[tk];if(sk&&!sk.to&&!sk.cz&&!TR.done?.[tk]){sk.cz=1;planCarry(tk,{key:sk.key,title:sk.title});store.set('train',TR).catch(()=>{})}}
@@ -1147,7 +1957,7 @@ function renderAll(){
  $('tPhase').textContent=ph.label;
  $('tTitle').textContent=s?s.title:'Hôm nay nghỉ';
  $('tMeta').textContent=s?(doneToday?'Đã hoàn thành buổi tập hôm nay. Mức tạ bên dưới là mức cho lần sau. ':'')+`${P.min} phút · bắt đầu lúc ${tOf(s.day)}`+(s.items.length?` · ${s.items.length} bài`:'')+(s.home?' · tập tại nhà':''):(P.days.length?'Ngủ đủ, ăn đủ đạm và đi bộ nhẹ. Buổi tập tiếp theo: '+nextTrain(plan):'Chọn ngày tập ở mục Hồ sơ.');
- $('tWeek').innerHTML=weekStrip(plan);
+ $('tWeek').innerHTML=weekStrip(plan);try{renderMiss()}catch{}
  const bf=breakFactor();const notes=[];if(bf<1)notes.push(`Bạn đã nghỉ tập một thời gian nên mức tạ hôm nay giảm còn ${Math.round(bf*100)}%.`);if(ph.deload)notes.push('Tuần giảm tải: tạ 90%, nửa số hiệp. Đừng tập nặng hơn.');
  $('tNote').hidden=!notes.length;$('tNote').textContent=notes.join(' ');
  {const mi=missedRecent();const show=mi&&!s&&!doneToday&&P.mkOff!==tk;$('tMake').hidden=!show;if(show)$('tMake').innerHTML=`<b>${esc(DOWF[pd(mi.k).getDay()])} bạn lỡ buổi “${esc(mi.s.title)}”.</b> Hôm nay là ngày nghỉ, tập bù không?<div class="row" style="margin-top:8px"><button class="btn" type="button" id="mkGo" data-k="${mi.k}">Tập bù hôm nay</button><button class="btn ghost" type="button" id="mkNo">Thôi, nghỉ</button></div>`;
@@ -1160,14 +1970,14 @@ function renderAll(){
  $('tList').innerHTML=(painNow()?`<li class="wu" data-test="pain-mode"><span><b>Đang tránh bài dùng nhiều ${PAIN[P.pain.area].n}</b> <span class="small mute">đến ${vnD(P.pain.until)}</span><br><button class="link" type="button" id="wPainOff">Hết đau rồi, tập lại bình thường</button></span><span></span></li>`:'')+(pendY?`<li class="wu" data-test="pending-yesterday"><span><b>Buổi tập tối qua chưa lưu</b><br><span class="small mute">Bạn đã tích ${Object.values(WIP.ex).filter(w=>w&&(w.st||w.done?.some(Boolean))).length} bài trước nửa đêm.</span><span class="row" style="margin-top:8px"><button class="btn" type="button" id="wSaveY">Lưu buổi tối qua</button><button class="btn ghost" type="button" id="wDropY">Bỏ</button></span></span><span></span></li>`:'')+(s?exRows(s,live,true):restRows());
  const skT=TR.skip?.[tk];
  const skipUI=skipAsk&&s&&!doneToday?(()=>{const nf=fillDay(tk,true);const nx=nf?.k;return `<div class="note" data-test="skip-day-box" style="width:100%"><b>Hôm nay không tập “${esc(s.title)}”</b><br><span class="small">Vì sao?</span><div class="mini" role="group" aria-label="Lý do">${SKW.map(([k,n])=>`<button type="button" data-skw="${k}" aria-pressed="${skipAsk.why===k}">${n}</button>`).join('')}</div>${skipAsk.why==='om'?'<p class="small" style="margin:6px 0 0">Ốm thì nghỉ hẳn, uống đủ nước, ngủ nhiều. Khỏi hẳn rồi mới tập lại, không cần tập bù.</p>':''}<div class="row" style="margin-top:8px">${nx&&skipAsk.why!=='om'?`<button class="btn" type="button" id="skMove" data-to="${nx}" data-test="skip-move">Dời sang ${esc(DOWF[pd(nx).getDay()].toLowerCase())}${nf.cardio?' (thay buổi cardio'+(nf.light?', nhẹ hơn':'')+')':''}</button>`:''}<button class="btn ${nx&&skipAsk.why!=='om'?'ghost':''}" type="button" id="skDrop" data-test="skip-drop">Bỏ buổi này</button><button class="btn ghost" type="button" id="skCancel">Thôi, vẫn tập</button></div>${nx?'':'<p class="small mute" style="margin:6px 0 0">3 ngày tới không có chỗ dời mà không bị 2 ngày tạ liền nhau; buổi tiếp theo app tự tính tiếp.</p>'}</div>`})():'';
- $('tActs').innerHTML=skipUI||(skT&&!s&&!doneToday?`<p class="small" style="margin:0" data-test="skipped">Đã bỏ buổi “${esc(skT.title)}”${skT.to?` · dời sang ${esc(DOWF[pd(skT.to).getDay()].toLowerCase())}`:''}. Mức tạ giữ nguyên cho buổi sau.</p><button class="btn ghost" type="button" id="skUndo">Hoàn tác, hôm nay vẫn tập</button>`:'')+(live&&s&&s.items.some(it=>!WIP.ex[it.id]?.det&&WIP.ex[it.id]?.st!=='skip')?'<button class="btn ghost" id="wStart" type="button">Ghi chi tiết từng hiệp</button>':'')+(s&&!doneToday&&!anyMarked()?`<button class="btn ghost" id="wHome" type="button" data-test="home-toggle">${s.home?'Hôm nay tập ở phòng gym':'Hôm nay tập ở nhà'}</button>`:'')+(s&&!doneToday?`<button class="btn ghost" id="wSkipDay" type="button" data-test="skip-day">Hôm nay không tập</button>`:'')+(s&&!doneToday&&anyMarked()&&live?`<p class="small mute" style="margin:0">Muốn đổi sang tập ở ${s.home?'phòng gym':'nhà'}? Bấm "Xoá đánh dấu" ở dưới trước, vì bài sẽ đổi.</p>`:'');
+ $('tActs').innerHTML=skipUI||(skT&&!s&&!doneToday?`<p class="small" style="margin:0" data-test="skipped">Đã bỏ buổi “${esc(skT.title)}”${skT.to?` · dời sang ${esc(DOWF[pd(skT.to).getDay()].toLowerCase())}`:''}. Mức tạ giữ nguyên cho buổi sau.</p><button class="btn ghost" type="button" id="skUndo">Hoàn tác, hôm nay vẫn tập</button>`:'')+(live&&s&&s.items.some(it=>!WIP.ex[it.id]?.det&&WIP.ex[it.id]?.st!=='skip')?'<button class="btn ghost" id="wStart" type="button">✎ Ghi từng hiệp</button>':'')+(s&&!doneToday&&!anyMarked()?`<button class="btn ghost" id="wHome" type="button" data-test="home-toggle">${s.home?'🏋️ Tập ở phòng gym':'🏠 Tập ở nhà'}</button>`:'')+(s&&!doneToday?`<button class="btn ghost" id="wSkipDay" type="button" data-test="skip-day">Nghỉ hôm nay</button>`:'')+(s&&!doneToday&&anyMarked()&&live?`<p class="small mute" style="margin:0">Muốn đổi sang tập ở ${s.home?'phòng gym':'nhà'}? Bấm "Xoá đánh dấu" ở dưới trước, vì bài sẽ đổi.</p>`:'');
  document.querySelectorAll('.lgdL').forEach(u=>{if(!u.childElementCount)u.innerHTML=LEGEND.map(x=>`<li>${x}</li>`).join('')});
  renderGym();
  const mk=live&&s?s.items.filter(it=>WIP.ex[it.id]?.st||WIP.ex[it.id]?.done?.some(Boolean)):[];const nd=mk.filter(it=>WIP.ex[it.id].st==='done').length;
  $('tHint').innerHTML=live&&s?(mk.length?`<p class="small mute" style="margin:10px 0 0">Bài chưa đánh dấu tính là chưa tập, buổi sau không bị bớt bài. Chỉ khi chọn lý do "Hết giờ" app mới bớt cardio, bớt bài.</p>`:'')+capNote():'';
  const cdo=s&&!s.items.length&&!doneToday;
  document.querySelectorAll('[data-test=load-legend]').forEach(e=>e.hidden=!(s&&s.items.length));
- $('tFinish').innerHTML=cdo?`<div style="margin-top:14px" data-test="cardio-log"><button class="btn" id="wCardio">Xong buổi cardio ✓</button></div>`:live&&s?`<div style="margin-top:14px" data-test="workout-log">${mk.length?`<div class="row"><button class="btn" id="wDone">Lưu buổi tập · ${nd}/${s.items.length} bài</button><button class="btn ghost" id="wCancel">Xoá đánh dấu</button></div>`:`<p class="note small" style="margin:0"><b>Cách ghi:</b> tập xong bài nào thì bấm <b>ô vuông xanh</b> bên trái để tích ✓, rồi chọn Nhẹ / Vừa / Nặng. Không tập được thì bấm "Không tập" và chọn lý do.</p>`}</div>`:(TR.lastMsg&&TR.lastMsg.date===tk?`<div class="note ok" style="margin-top:14px"><b>Kết quả buổi tập & buổi sau:</b><ul class="tips">${TR.lastMsg.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>${TR.undo?.date===tk||TR.cardio?.[tk]?`<div class="row" style="margin-top:10px"><button class="btn ghost" type="button" id="wUndo" data-test="undo-session">${TR.undo?.date===tk?'Lưu nhầm? Mở lại buổi để sửa':'Bỏ đánh dấu buổi cardio'}</button></div>`:''}`:'');
+ $('tFinish').innerHTML=cdo?`<div style="margin-top:14px" data-test="cardio-log"><button class="btn" id="wCardio">Xong buổi cardio ✓</button></div>`:live&&s?`<div style="margin-top:14px" data-test="workout-log">${mk.length?`<div class="row"><button class="btn" id="wDone">Lưu buổi tập · ${nd}/${s.items.length} bài</button><button class="btn ghost" id="wCancel">Xoá đánh dấu</button></div>`:`<p class="note small" style="margin:0"><b>Cách ghi:</b> tập xong bài nào thì bấm <b>ô vuông xanh</b> bên trái để tích ✓, rồi chọn Nhẹ / Vừa / Nặng. Không tập được thì bấm "Không tập" và chọn lý do.</p>`}</div>`:(TR.lastMsg&&TR.lastMsg.date===tk?`<div class="note ok" style="margin-top:14px"><b>🎉 Kết quả buổi tập · ${esc(TR.lastMsg.lines[0]||'')}</b><ul class="tips">${TR.lastMsg.lines.slice(1).map(l=>`<li>${esc(l)}</li>`).join('')}</ul></div>${TR.undo?.date===tk||TR.cardio?.[tk]?`<div class="row" style="margin-top:10px"><button class="btn ghost" type="button" id="wUndo" data-test="undo-session">${TR.undo?.date===tk?'Lưu nhầm? Mở lại buổi để sửa':'Bỏ đánh dấu buổi cardio'}</button></div>`:''}`:'');
  $('tKpis').innerHTML=[['BMI',nu.bmi.toFixed(1).replace('.',','),bmiTxt(nu.bmi)],['Calo mục tiêu',fmtN(nu.tgt),'kcal/ngày'],['Đạm',nu.pro+' g','mỗi ngày'],['Nước',(nu.water/1000).toLocaleString('vi-VN')+' lít','mỗi ngày']].map(k=>`<div class="kpi"><span class="small mute">${k[0]}</span><b>${k[1]}</b><span class="small mute">${k[2]}</span></div>`).join('');
  const kp=k=>`<div class="kpi"><span class="small mute">${k[0]}</span><b style="font-size:20px"${k[2]?` data-test="${k[2]}"`:''}>${k[1]}</b></div>`;
  $('nKpis2').innerHTML=[['Cơ thể đốt mỗi ngày (ước tính)',fmtN(nu.tdee)+' kcal'],['BMI (chuẩn châu Á)',nu.bmi.toFixed(1).replace('.',',')+' · '+bmiTxt(nu.bmi)]].map(kp).join('');
@@ -1178,10 +1988,10 @@ function renderAll(){
  $('phBar').innerHTML=ids.map((k,i)=>`<div class="ph ${i===ci?'on':i<ci?'done':''}"><b>${PHASES[k].n}</b>${PHASES[k].wk}</div>`).join('');
  $('phDesc').innerHTML=`<b>${esc(ph.label)}.</b> ${esc(PHASES[ph.id].d)}`+(ph.id==='P1'?' Chuyển sang Xây nền khi qua tuần 4 và đã tập đủ 10 buổi.':'');
  const gl=GOALS.find(g=>g[0]===P.goal)[1].toLowerCase();
- $('plMeta').textContent=P.days.length?`${P.days.length} buổi/tuần · ${P.min} phút/buổi · mục tiêu ${gl}. Mức tạ là gợi ý khởi điểm; app tự điều chỉnh sau mỗi buổi bạn ghi lại ở tab Hôm nay.`:'Chưa chọn ngày tập nào.';
+ $('plMeta').textContent=P.days.length?`${P.days.length} buổi/tuần · ${P.min} phút · ${gl} · mức tạ tự chỉnh sau mỗi buổi`:'Chưa chọn ngày tập nào.';
  renderRoad();
  $('pDaysWarn').textContent=W.warn.join(' ');
- $('safety').innerHTML=SAFETY.map(x=>`<li>${esc(x)}</li>`).join('');
+ $('safety').innerHTML=SAFETY.map(x=>`<li>${esc(x)}</li>`).join('');$('safetyN').textContent=SAFETY.length;
  renderDayT();$('rDays').textContent=P.days.length?ORDER.filter(d=>P.days.includes(d)).map(d=>DOW[d]).join(', '):'chưa chọn';
  $('rDur').textContent=P.min+' phút';$('rTime').value=P.time;$('rBefore').value=String(P.before);$('rPre').checked=!!P.preRemind;
  renderMeals();renderHistory();try{renderGoal();renderWeek();renderMealRem();renderPT()}catch(e){console.warn(e)}
@@ -1229,6 +2039,7 @@ document.addEventListener('click',e=>{
  if(t.id==='wSaveY'&&WIP){finishWorkout(WIP.date).then(()=>toast('✓ Đã lưu buổi tập tối qua'));return}
  if(t.id==='wDropY'){WIP=null;saveWip();renderAll();return}
  if(t.id==='wDone'){if(window.__undoT&&Date.now()-window.__undoT<300)return;const s=todaySession();const left=s&&WIP?s.items.filter(it=>{const w=WIP.ex[it.id];return !w||(!w.st&&!(w.done||[]).some(Boolean))}).length:0;
+  if(left&&t.dataset.ok&&Date.now()-t.dataset.ok<700)return;
   if(left&&!(t.dataset.ok&&Date.now()-t.dataset.ok<6000)){t.dataset.ok=Date.now();t.textContent=`Còn ${left} bài chưa tích — bấm lần nữa để lưu`;t.classList.add('warn');t.setAttribute('data-test','confirm-save');setTimeout(()=>{if(document.body.contains(t)&&t.dataset.ok){delete t.dataset.ok;renderAll()}},6000);return}
   finishWorkout();return}
  if(t.id==='wCardio'){const d0=today();TR.cardio=TR.cardio||{};TR.cardio[d0]=1;const ck=Object.keys(TR.cardio).sort();if(ck.length>200)ck.slice(0,ck.length-200).forEach(k=>delete TR.cardio[k]);const wd=wuCur().d;const wu0=JSON.stringify(wd);wd.cardio=true;wuSave();TR.sess=TR.sess||{};TR.sess[d0]={key:'CARDIO',n:0,done:0,skip:[],wu:{...wd},wu0};const b0='Đã ghi buổi cardio hôm nay.',wk=['warm','cardio','cool'];TR.lastMsg={date:d0,lines:[b0+wuText(wk),'Cardio giúp tim phổi khoẻ và hồi phục tốt hơn cho buổi tạ sau.'],b0,wk};wuSync();renderAll();toast('Đã ghi buổi cardio','Hoàn tác',()=>{delete TR.cardio[d0];try{wuCur().d=JSON.parse(wu0);wuSave()}catch{}if(TR.sess?.[d0]?.key==='CARDIO')delete TR.sess[d0];TR.lastMsg=null;store.set('train',TR).catch(()=>{});renderAll()});return}
@@ -1252,7 +2063,7 @@ function anyMarked(){return !!(WIP&&Object.values(WIP.ex||{}).some(w=>w.st||w.do
 function capNote(){const a=TR.capAdj||0;return a<0?`<p class="small" style="margin:8px 0 0">Đang giảm ${-a} bài mỗi buổi theo các buổi trước bạn bị hết giờ. Tập đủ hết bài thì app tự tăng lại. <button class="link" id="capReset">Khôi phục số bài</button></p>`:''}
 function nextWith(pat,from){const b=pd(from);for(let i=1;i<=14;i++){const d=new Date(b);d.setDate(b.getDate()+i);const s=weekPlan(ymd(d)).map[d.getDay()];if(s&&s.key!=='CARDIO'&&T[s.key]&&T[s.key][1].includes(pat))return{d,s}}return null}
 async function finishWorkout(dk){
- dk=typeof dk==='string'?dk:today();const isT=dk===today();const s=weekPlan(dk).map[pd(dk).getDay()];if(!s||!WIP||WIP.date!==dk)return;const ph=phaseInfo(dk);const lines=[];const d0=dk;
+ dk=typeof dk==='string'?dk:today();const isT=dk===today();const s=weekPlan(dk).map[pd(dk).getDay()];if(!s||!WIP||WIP.date!==dk)return;const ph=phaseInfo(dk);const lines=[],keep={};const d0=dk;
  const undoS=JSON.stringify({tr:{...TR,undo:undefined},gym:P.gym||null,wip:WIP,wu:wuCur(),pp:{carry:P.carry??null,makeup:P.makeup??null,pain:P.pain??null,homeOnce:P.homeOnce??null,tmpSwap:P.tmpSwap??null}});
  TR.loads=TR.loads||{};TR.hist=TR.hist||{};TR.done=TR.done||{};TR.ok=TR.ok||{};TR.sess=TR.sess||{};
  const skipped=[],tooLong=[],busy=[],nom=[];let nDone=0;
@@ -1288,8 +2099,10 @@ async function finishWorkout(dk){
   if(!ph.deload&&LOAD[it.id]&&w.kg>0&&nx.kg>w.kg&&it.id!=='assist_pu')nx.msg+=` (+${String(+(nx.kg-w.kg).toFixed(2)).replace('.',',')} kg, khoảng +${Math.round((nx.kg/w.kg-1)*100)}%)`;
   TR.loads[it.id]=nx.kg;TR.hist[it.id]=[...(TR.hist[it.id]||[]),e].slice(-8);
   const how=w.det&&w.done.some(Boolean)?'':w.feel==='nhe'?' Thấy nhẹ.':w.feel==='nang'?' Thấy nặng.':' Thấy vừa.';
-  lines.push(ph.deload?`${nm}: tuần giảm tải tập ${fmtLoad(it.id,w.kg)}. Tuần sau về lại ${fmtLoad(it.id,nx.kg)}.`:`${nm}: ${fmtLoad(it.id,w.kg)} → ${fmtLoad(it.id,nx.kg)}.${how} ${w.feel==='vua'&&nx.kg===w.kg&&!(w.det&&w.done.some(Boolean))?`Thấy vừa ${TR.ok[it.id]||0}/3 buổi liền thì tăng tạ.`:nx.msg}`);
+  if(!ph.deload&&nx.kg===w.kg&&w.feel==='vua'&&!(w.det&&w.done.some(Boolean))){const c=TR.ok[it.id]||0;(keep[c]=keep[c]||[]).push(nm);continue}
+  lines.push(ph.deload?`${nm}: tuần giảm tải tập ${fmtLoad(it.id,w.kg)}. Tuần sau về lại ${fmtLoad(it.id,nx.kg)}.`:nx.kg===w.kg?`${nm}: giữ ${fmtLoad(it.id,w.kg)}.${how} ${nx.msg}`:`${nm}: ${fmtLoad(it.id,w.kg)} → ${fmtLoad(it.id,nx.kg)}.${how} ${nx.msg}`);
  }
+ for(const [c,ns] of Object.entries(keep))lines.push(`Giữ nguyên mức tạ: ${ns.join(', ')}. Thấy vừa ${c}/3 buổi liền thì tăng tạ.`);
  for(const m of (WIP.nom||[]))if(MM[m]&&!nom.includes(MM[m].n))nom.push(MM[m].n);
  const pArea=Object.values(WIP.ex||{}).map(w=>w&&(w.why==='pain'||w.pain)&&w.area).find(Boolean);
  // tính lại số bài cho buổi sau
@@ -1326,10 +2139,10 @@ async function finishWorkout(dk){
  renderAll();
 }
 /* ---------- đồng hồ nghỉ ---------- */
-let tmEnd=0,tmInt=null,actx=null;
+let tmEnd=0,tmInt=null,actx=null,tmDur=0;
 function ensureAudio(){try{if(!actx){const A=window.AudioContext||window.webkitAudioContext;if(A)actx=new A()}actx?.resume?.()}catch{}}
 function renderMe(){const g=GOALS.find(x=>x[0]===P.goal);$('meSum').textContent=`${P.s==='f'?'Nữ':'Nam'} · ${P.a} tuổi · ${P.h} cm · ${P.w} kg · ${g?g[1]:''} · tập ${P.days.length?ORDER.filter(d=>P.days.includes(d)).map(d=>DOW[d]).join(', '):'chưa chọn ngày'}`;
- $('sSnd').checked=P.snd!==false;$('sVib').checked=P.vib!==false;$('sWhere').textContent=store===LS?'Dữ liệu đang lưu trên trình duyệt này của điện thoại. Xoá dữ liệu trình duyệt sẽ mất, nên thỉnh thoảng tải bản sao.':'Dữ liệu được lưu trong tài khoản Claude của bạn, mở trên máy khác vẫn còn.'}
+ $('sSnd').checked=P.snd!==false;$('sVib').checked=P.vib!==false;$('sWhere').textContent=store===LS?'Dữ liệu đang lưu trên trình duyệt này của điện thoại. Xoá dữ liệu trình duyệt sẽ mất, nên thỉnh thoảng tải bản sao.':'Dữ liệu tự lưu, mở trên máy khác vẫn còn.'}
 $('sSnd').onchange=e=>{P.snd=e.target.checked;changed();toast('✓ Đã lưu');if(P.snd){ensureAudio();beep()}};
 if(!('vibrate' in navigator))$('sVibL').hidden=true;
 $('sVib').onchange=e=>{P.vib=e.target.checked;changed();toast('✓ Đã lưu');try{P.vib&&navigator.vibrate(150)}catch(e){}};
@@ -1358,11 +2171,11 @@ document.addEventListener('change',e=>{const i=e.target.closest?.('[data-wmin]')
 $('sResetTr').onclick=async()=>{const old=JSON.parse(JSON.stringify(TR));const oldW=WIP?JSON.parse(JSON.stringify(WIP)):null;TR={loads:{},miss:{},hist:{},done:{}};WIP=null;saveWip();try{await store.set('train',TR)}catch{}renderAll();
  toast('Đã xoá lịch sử tập','Hoàn tác',async()=>{TR=old;WIP=oldW;saveWip();await store.set('train',TR);renderAll()})};
 function beep(){try{if(actx&&P.snd!==false)for(let i=0;i<3;i++){const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);const t=actx.currentTime+i*.3;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)}}catch{}try{if(P.vib!==false)navigator.vibrate?.([300,150,300])}catch{}}
-function startTimer(sec,txt){tmEnd=Date.now()+sec*1000;try{localStorage.setItem('gymapp.tm',JSON.stringify({e:tmEnd,t:txt}))}catch{}$('tmEx').textContent=txt;$('timer').hidden=false;clearInterval(tmInt);tick();tmInt=setInterval(tick,250)}
-function tick(){const l=Math.max(0,Math.ceil((tmEnd-Date.now())/1000));$('tmV').textContent=Math.floor(l/60)+':'+pad(l%60);if(l<=0){stopTimer();beep()}}
+function startTimer(sec,txt){tmEnd=Date.now()+sec*1000;tmDur=sec;try{localStorage.setItem('gymapp.tm',JSON.stringify({e:tmEnd,t:txt,d:sec}))}catch{}$('tmEx').textContent=txt;$('timer').hidden=false;clearInterval(tmInt);tick();tmInt=setInterval(tick,250)}
+function tick(){const l=Math.max(0,Math.ceil((tmEnd-Date.now())/1000));$('tmV').textContent=Math.floor(l/60)+':'+pad(l%60);$('timer').style.setProperty('--p',tmDur?Math.min(1,l/tmDur):1);if(l<=0){stopTimer();beep()}}
 function stopTimer(){clearInterval(tmInt);$('timer').hidden=true;try{localStorage.removeItem('gymapp.tm')}catch{}}
-function resumeTimer(){try{const o=JSON.parse(localStorage.getItem('gymapp.tm')||'null');if(o&&o.e>Date.now()+1000){tmEnd=o.e;$('tmEx').textContent=o.t||'';$('timer').hidden=false;clearInterval(tmInt);tick();tmInt=setInterval(tick,250)}else localStorage.removeItem('gymapp.tm')}catch{}}
-$('tmSkip').onclick=stopTimer;$('tmAdd').onclick=()=>{tmEnd+=30000;try{const o=JSON.parse(localStorage.getItem('gymapp.tm')||'{}');o.e=tmEnd;localStorage.setItem('gymapp.tm',JSON.stringify(o))}catch{}tick()};
+function resumeTimer(){try{const o=JSON.parse(localStorage.getItem('gymapp.tm')||'null');if(o&&o.e>Date.now()+1000){tmEnd=o.e;tmDur=o.d||Math.ceil((o.e-Date.now())/1000);$('tmEx').textContent=o.t||'';$('timer').hidden=false;clearInterval(tmInt);tick();tmInt=setInterval(tick,250)}else localStorage.removeItem('gymapp.tm')}catch{}}
+$('tmSkip').onclick=stopTimer;$('tmAdd').onclick=()=>{tmEnd+=30000;tmDur+=30;try{const o=JSON.parse(localStorage.getItem('gymapp.tm')||'{}');o.e=tmEnd;localStorage.setItem('gymapp.tm',JSON.stringify(o))}catch{}tick()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rest]');if(!b)return;const it=todaySession()?.items.find(x=>x.id===b.dataset.rest);if(!it)return;ensureAudio?.();startTimer(it.rest,'Sau hiệp của '+EX[it.id][0])});
 
 /* ---------- hồ sơ ---------- */
@@ -1378,7 +2191,7 @@ let saveT;
 addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);saveT=null;store.set('profile',P).catch(()=>{})}});
 $('tWelcomeX').onclick=()=>{$('tWelcome').hidden=true;store.set('profile',P).catch(()=>{})};
 function resyncHint(){if((REM.ids||[]).length&&$('rSt'))$('rSt').textContent='Giờ hoặc ngày tập đã đổi: cần đồng bộ lại (bấm “Đồng bộ vào Google Calendar” hoặc tải lại file .ics) để lịch trên điện thoại khớp.'}
-function changed(){labels();renderAll();renderGoalT();if(!$('tWelcome').hidden)$('tWelcome').hidden=true;clearTimeout(saveT);$('saveSt').textContent='Đang lưu…';
+function changed(){if(P.gym)P.migPR=1;labels();renderAll();renderGoalT();if(!$('tWelcome').hidden)$('tWelcome').hidden=true;clearTimeout(saveT);$('saveSt').textContent='Đang lưu…';
  saveT=setTimeout(async()=>{try{await store.set('profile',P);$('saveSt').textContent='Đã lưu.'+((REM.ids||[]).length?' Nhớ đồng bộ lại nhắc nhở nếu bạn đổi lịch.':'')}catch(e){$('saveSt').textContent='Chưa lưu được: '+(e.message||e.code)}},700)}
 const RANGE={h:[120,230,'Chiều cao'],w:[30,250,'Cân nặng'],a:[14,90,'Tuổi']};
 for(const [id,k] of [['pH','h'],['pW','w'],['pA','a']])$(id).addEventListener('input',e=>{const v=num(e.target.value,null);const [lo,hi,n]=RANGE[k];
@@ -1411,14 +2224,14 @@ $('pDays').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(had&&d===new Date().getDay()&&!P.days.includes(d))toast('Hôm nay không còn là ngày tập; các bài đã tích được cất lại.','Hoàn tác',()=>{P.days=old;changed();fillForm();renderAll()})});
 
 /* ================= MÁY TẬP ================= */
-let mGroup='Tất cả';
+let mGroup='Tất cả',mBackTo=null,mLastSwap=null,mSwapY=0;
 const PHOTO={"x":{"chest_press":"Machine_Bench_Press","pec_fly":"Butterfly","shoulder_press":"Leverage_Shoulder_Press","lateral":"Cable_Seated_Lateral_Raise","pushdown":"Triceps_Pushdown_-_Rope_Attachment","lat_pd":"Wide-Grip_Lat_Pulldown","row":"Seated_Cable_Rows","assist_pu":"Band_Assisted_Pull-Up","curl":"Standing_Biceps_Cable_Curl","face_pull":"Face_Pull","leg_press":"Leg_Press","smith_squat":"Smith_Machine_Squat","leg_ext":"Leg_Extensions","leg_curl":"Seated_Leg_Curl","calf":"Seated_Calf_Raise","abduct":"Thigh_Abductor","back_ext":"Hyperextensions_Back_Extensions","ab_crunch":"Ab_Crunch_Machine","db_bench":"Dumbbell_Bench_Press","bb_bench":"Barbell_Bench_Press_-_Medium_Grip","db_floor":"Dumbbell_Floor_Press","db_fly":"Dumbbell_Flyes","cable_fly":"Cable_Crossover","pushup":"Pushups","band_chest":"Cross_Over_-_With_Bands","db_ohp":"Dumbbell_Shoulder_Press","band_ohp":"Shoulder_Press_-_With_Bands","db_lateral":"Side_Lateral_Raise","band_lateral":"Lateral_Raise_-_With_Bands","db_ohe":"Standing_Dumbbell_Triceps_Extension","bench_dip":"Bench_Dips","pullup":"Pullups","db_row":"One-Arm_Dumbbell_Row","bb_row":"Bent_Over_Barbell_Row","band_row":"Seated_Cable_Rows","bag_row":"Bent_Over_Two-Dumbbell_Row","db_curl":"Dumbbell_Bicep_Curl","band_curl":"Close-Grip_EZ-Bar_Curl_with_Band","bag_curl":"Dumbbell_Bicep_Curl","rev_fly":"Reverse_Machine_Flyes","db_rev_fly":"Reverse_Flyes","band_pullapart":"Band_Pull_Apart","prone_ytw":"Lying_Rear_Delt_Raise","goblet_squat":"Goblet_Squat","bb_squat":"Barbell_Squat","bw_squat":"Bodyweight_Squat","bulgarian":"Split_Squat_with_Dumbbells","db_rdl":"Stiff-Legged_Dumbbell_Deadlift","bb_rdl":"Romanian_Deadlift","glute_bridge":"Butt_Lift_Bridge","db_calf":"Calf_Raise_On_A_Dumbbell","bw_calf":"Rocking_Standing_Calf_Raise","band_walk":"Monster_Walk","side_abd":"Side_Leg_Raises","superman":"Superman","hip_thrust":"Barbell_Hip_Thrust","cable_crunch":"Cable_Crunch","crunch":"Crunches","cable_pd":"V-Bar_Pulldown","cable_row":"Seated_Cable_Rows","split_squat":"Split_Squats"},"m":{"treadmill":"Walking_Treadmill","bike":"Bicycling_Stationary","rower":"Rowing_Stationary","chestpress":"Machine_Bench_Press","pecdeck":"Butterfly","shoulderpress":"Leverage_Shoulder_Press","latpulldown":"Wide-Grip_Lat_Pulldown","seatedrow":"Seated_Cable_Rows","assistpullup":"Band_Assisted_Pull-Up","legpress":"Leg_Press","smith":"Smith_Machine_Squat","legext":"Leg_Extensions","legcurl":"Seated_Leg_Curl","hipab":"Thigh_Abductor","calf":"Seated_Calf_Raise","cable":"Cable_Crossover","backext":"Hyperextensions_Back_Extensions","abcrunch":"Ab_Crunch_Machine","hipthrust":"Barbell_Hip_Thrust"}};
 function phImg(n,alt,fb,big){if(!big)return `<img class="pic ph" src="img/${n}_0.jpg" alt="${esc(alt)}" loading="lazy" decoding="async" data-fb="${fb}">`;
  return `<div class="anim" role="img" aria-label="${esc(alt)}: tư thế bắt đầu và kết thúc" data-test="anim"><img src="img/${n}_0.jpg" alt="" data-fb="${fb}"><img class="b" src="img/${n}_1.jpg" alt=""><span class="lb">1 · Bắt đầu</span><span class="lb b">2 · Kết thúc</span></div><p class="small mute" style="margin:4px 0 0;text-align:center">Ảnh tự chuyển giữa tư thế bắt đầu và kết thúc · chạm để dừng</p>`}
 addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.dataset.fb){const [k,id]=t.dataset.fb.split(':');const box=t.closest('.anim')||t;const e2=EX[id];box.outerHTML=k==='m'?PIC.m(id,MM[id]?.n||''):PIC.x(id,e2?e2[0]:'')}},true);
 document.addEventListener('click',e=>{const a=e.target.closest('.anim');if(a)a.classList.toggle('paused')});
 const REALPH={hipthrust:'Gym_GluteDrive',platerow:'Gym_PlateRow'};
-function mPic(id,t,big){if(REALPH[id]){const im=`<img class="pic real" src="img/${REALPH[id]}.jpg" alt="${esc(t||MM[id]?.n||'')}" loading="lazy" decoding="async">`;if(!big)return im;return im+'<p class="small mute" style="margin:4px 0 8px;text-align:center">Ảnh máy ở phòng tập của bạn</p>'+(PHOTO.m[id]?phImg(PHOTO.m[id],t||MM[id]?.n||'','m:'+id,true):'')}const u=PH[id]?.url;if(u&&/^(\/_blob\/|data:image\/)/.test(u))return `<img class="pic" src="${esc(u)}" alt="${esc(t||MM[id]?.n||'')}">`;if(PHOTO.m[id])return phImg(PHOTO.m[id],t||MM[id]?.n||'','m:'+id,big);return _mPic(id,t)}
+function mPic(id,t,big){if(REALPH[id]){const im=`<img class="pic real" src="img/${REALPH[id]}.jpg" alt="${esc(t||MM[id]?.n||'')}" loading="lazy" decoding="async">`;if(!big)return im;return im+'<p class="small mute" style="margin:4px 0 8px;text-align:center">Ảnh máy ở phòng tập của bạn</p>'}const u=PH[id]?.url;if(u&&/^(\/_blob\/|data:image\/)/.test(u))return `<img class="pic" src="${esc(u)}" alt="${esc(t||MM[id]?.n||'')}">`;if(PHOTO.m[id])return phImg(PHOTO.m[id],t||MM[id]?.n||'','m:'+id,big);return _mPic(id,t)}
 function exPic(id,big){const e=EX[id];if(PHOTO.x[id])return phImg(PHOTO.x[id],e?e[0]:'','x:'+id,big);return e&&e[1]&&MM[e[1]]?mPic(e[1],e[0],big):PIC.x(id,e?e[0]:'')}
 function _mPic(id,t){return PIC.m(id,t||MM[id]?.n||'')}
 async function savePhoto(id,f){
@@ -1429,48 +2242,76 @@ async function savePhoto(id,f){
 }
 function renderMachines(){
  $('mFilter').innerHTML=GROUPS.map(g=>`<button type="button" data-g="${g}" aria-pressed="${g===mGroup}">${g}</button>`).join('');
- const gym=P.gym||GYM_MACH;
- if(mGroup==='Tạ tự do & tại nhà'){$('mGrid').innerHTML=Object.keys(GUIDE).filter(id=>REQ[id]).map(id=>`<button class="mcard" data-x="${id}">${exPic(id)}<span class="tag">${esc(reqOf(id)[0]==='none'?'Không dụng cụ':reqTxt(id))}</span><h3>${esc(EX[id][0])}</h3><span class="mute small">Thay cho: ${esc(altFor(id))}</span></button>`).join('');return}
- $('mGrid').innerHTML=M.filter(m=>mGroup==='Tất cả'||(mGroup==='Ở phòng tôi'?(m.home||gym.includes(m.id)):m.g===mGroup)).map(m=>{const off=!m.home&&!gym.includes(m.id);
-  return `<button class="mcard ${off?'off':''}" data-m="${m.id}">${mPic(m.id)}<span class="tag">${m.g}</span><h3>${esc(m.n)}</h3><span class="mute small">${esc(m.en)}</span>${off?'<span class="off">Không có ở phòng bạn</span>':''}</button>`}).join('');
+ const gym=P.gym||GYM_MACH;const raw=($('mSearch')?.value||'').trim();const q=noAcc(raw);const hit=s=>!q||noAcc(s).includes(q);
+ const empty=`<p class="mempty" data-test="mach-empty">Không thấy máy “${esc(raw)}”${mGroup!=='Tất cả'?` trong nhóm ${esc(mGroup)}.<br><button class="btn ghost" type="button" data-mall style="margin-top:10px">Tìm trong tất cả máy</button>`:'. Thử tên khác, hoặc bấm “Chụp máy” ở trên.'}</p>`;
+ if(mGroup==='Tạ tự do & tại nhà'){$('mGrid').innerHTML=Object.keys(GUIDE).filter(id=>REQ[id]&&hit(EX[id][0]+' '+reqTxt(id))).map(id=>`<button class="mcard" data-x="${id}">${exPic(id)}<span class="tag">${esc(reqOf(id)[0]==='none'?'Không dụng cụ':reqTxt(id))}</span><h3>${esc(EX[id][0])}</h3><span class="mute small">Thay cho: ${esc(altFor(id))}</span></button>`).join('')||empty;return}
+ $('mGrid').innerHTML=M.filter(m=>(mGroup==='Tất cả'||(mGroup==='Ở phòng tôi'?(m.home||gym.includes(m.id)):m.g===mGroup))&&hit(m.n+' '+m.en+' '+m.g)).map(m=>{const off=!m.home&&!gym.includes(m.id);
+  return `<button class="mcard ${off?'off':''}" data-m="${m.id}">${mPic(m.id)}<span class="tag">${m.g}</span><h3>${esc(m.n)}</h3><span class="mute small">${esc(m.en)}</span>${off?'<span class="off">Không có ở phòng bạn</span>':''}</button>`}).join('')||empty;
 }
 function altFor(id){const pats=Object.keys(ALT).filter(p=>p!==id&&ALT[p].includes(id));return [...new Set(pats.map(p=>MM[EX[p][1]]?.n||EX[p][0]))].join(', ')||'—'}
-$('mFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mGroup=b.dataset.g;renderMachines()});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){openMachine(b.dataset.m);return}
+$('mFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mGroup=b.dataset.g;renderMachines();$('mFilter').querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'nearest',block:'nearest'})});
+$('mSearch').addEventListener('input',renderMachines);
+$('mGrid').addEventListener('click',e=>{if(e.target.closest('[data-mall]')){mGroup='Tất cả';renderMachines()}});
+document.addEventListener('click',e=>{const fs=e.target.closest?.('#mBody .opt [data-m],#mBody .opt [data-x]');if(e.target.closest?.('[data-m],[data-x]')){if(fs)mSwapY=$('mBody').scrollTop;mBackTo=fs?mLastSwap:null}
+ const b=e.target.closest('[data-m]');if(b){openMachine(b.dataset.m);return}
  const x=e.target.closest('[data-x]');if(x){openEx(x.dataset.x);return}
- const sw=e.target.closest('[data-swap]');if(sw){const [pat,d,f]=sw.dataset.swap.split('|');openSwap(pat,+d,f!=='0');return}
+ const sw=e.target.closest('[data-swap]');if(sw){const [pat,d,f,k]=sw.dataset.swap.split('|');openSwap(pat,+d,f!=='0',k||undefined);return}
  const pk=e.target.closest('[data-pick]');if(pk){pickSwap(...pk.dataset.pick.split('|'));return}
- const gt=e.target.closest('[data-gymtog]');if(gt){const id=gt.dataset.gymtog;const g=P.gym||GYM_MACH;P.gym=g.includes(id)?g.filter(x=>x!==id):[...g,id];changed();renderMachines();if($('mDlg').open)openMachine(id)}});
-function dlg(html){$('mBody').innerHTML=`<div class="row sb"><span></span><button class="x" id="mClose" aria-label="Đóng">✕</button></div>`+html;if(!$('mDlg').open)$('mDlg').showModal();$('mClose').onclick=()=>$('mDlg').close()}
+ const gt=e.target.closest('[data-gymtog]');if(gt){const id=gt.dataset.gymtog;const g=P.gym||GYM_MACH;machSet(id,!g.includes(id));if($('mDlg').open)openMachine(id)}});
+function dlgHead(left){const bk=mBackTo;return `<div class="row sb">${bk?'<button type="button" id="mBack" data-test="dlg-back">← Danh sách đổi bài</button>':(left||'<span></span>')}<button class="x" id="mClose" aria-label="Đóng">✕</button></div>`}
+function dlgWire(key){const b=$('mBody');const same=$('mDlg').open&&b.dataset.k===key;b.dataset.k=key;
+ if(!$('mDlg').open)$('mDlg').showModal();if(!same)b.scrollTop=0;
+ $('mClose').onclick=()=>$('mDlg').close();const bk=mBackTo;if(bk&&$('mBack'))$('mBack').onclick=()=>{openSwap(...bk);$('mBody').scrollTop=mSwapY||0}}
+function dlg(html,key){$('mBody').innerHTML=dlgHead()+html;dlgWire(key||'d:'+Date.now())}
 function openEx(id){
  const e=EX[id];if(!e)return;const gd=GUIDE[id]||[[],[],e[0]];const tit=todaySession()?.items.find(x=>x.id===id);const kg=tit?tit.kg:curLoad(id,phaseInfo());const nt=loadNote(id,kg);
  dlg(`<span class="tag">${esc(reqOf(id)[0]==='none'?'Không cần dụng cụ':'Cần '+reqTxt(id))}</span><h2 style="margin-top:8px">${esc(e[0])}</h2>
- <div class="bigpic" style="margin-top:10px">${exPic(id,true)}</div>
- <p class="note" style="margin:8px 0 12px">Mức gợi ý cho bạn: <b>${esc(fmtLoad(id,kg))}</b>${nt?' · '+esc(nt):''}</p>
- <p class="small mute" style="margin:0 0 10px">Thay được cho: ${esc(altFor(id))}</p>
- <a class="btn ghost" href="https://www.youtube.com/results?search_query=${encodeURIComponent(gd[2])}" target="_blank" rel="noopener">Xem video mẫu trên YouTube</a>
+ <div class="kgbox" data-test="ex-kg"><span class="lbl">Mức gợi ý cho bạn</span><div class="kgrow"><b class="kgv">${esc(fmtLoad(id,kg))}</b>${nt?`<span class="kgn">${esc(nt)}</span>`:''}</div></div>
+ <div class="bigpic">${exPic(id,true)}</div>
+ <a class="btn ghost" href="https://www.youtube.com/results?search_query=${encodeURIComponent(gd[2])}" target="_blank" rel="noopener">▶ Xem video mẫu trên YouTube</a>
+ <p class="small mute" style="margin:8px 0 0">Thay được cho: ${esc(altFor(id))}</p>
  <h3>Thực hiện</h3><ol class="steps">${gd[0].map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
- <h3>Lỗi hay gặp</h3><ul class="steps">${gd[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`);
+ <h3>Lỗi hay gặp</h3><ul class="steps">${gd[1].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`,'x:'+id);
 }
-function openSwap(pat,day,isT=true){
- const ctx={...ctxFor(day)};if(!isT)ctx.isToday=false;const ph=phaseInfo();const s=weekPlan().map[day];const cur=s?.items.find(i=>i.pat===pat)?.id;const others=new Set((s?.items||[]).filter(i=>i.pat!==pat).map(i=>i.id));
- const sk=swapKey(pat,ctx);
+function openSwap(pat,day,isT=true,k){
+ const ctx={...ctxFor(day)};if(!isT)ctx.isToday=false;const ph=phaseInfo();const s=weekPlan(k).map[day];const cur=s?.items.find(i=>i.pat===pat)?.id;const others=new Set((s?.items||[]).filter(i=>i.pat!==pat).map(i=>i.id));
+ const sk=swapKey(pat,ctx);mBackTo=null;mLastSwap=[pat,day,isT,k];
  const opts=(ALT[pat]||[pat]).map(id=>{const ok=exOK(id,ctx,ph);const mach=EX[id][1]&&MM[EX[id][1]];let kg=curLoad(id,ph);if(ctx.home&&LOAD[id]){const st=LOAD[id][0];kg=Math.max(st,Math.floor(kg*.8/st)*st);const own=ownFor(ltOf(id));if(['hand','one'].includes(ltOf(id))&&own.length){const le=own.filter(x=>x<=kg);kg=le.length?Math.max(...le):Math.min(...own)}}
   return `<div class="opt ${ok?'':'na'} ${id===cur?'cur':''}" data-test="swap-option"><div class="row sb" style="flex-wrap:nowrap"><span class="thumb" style="flex:none">${exPic(id)}</span><b style="flex:1">${esc(EX[id][0])}</b><button class="link" ${mach?`data-m="${EX[id][1]}"`:`data-x="${id}"`}>Hướng dẫn</button></div>
   <span class="small mute">${esc(mach?MM[EX[id][1]].n:reqOf(id)[0]==='none'?'Không cần dụng cụ':'Cần '+reqTxt(id))} · ${esc(fmtLoad(id,kg))}</span>
-  ${id===cur?'<span class="small" style="color:var(--ok);font-weight:600">✓ Bạn đang tập bài này</span>':ok?(others.has(id)?'<span class="small mute">Đã có trong buổi này</span>':`<div class="row">${ctx.isToday?`<button class="btn ghost" data-pick="${pat}|${id}|today|${day}">Chỉ hôm nay</button>`:''}<button class="btn ghost" data-pick="${pat}|${id}|always|${day}">Luôn dùng ${ctx.home?'khi tập ở nhà':'ở phòng gym'}</button></div>`)
+  ${id===cur?'<span class="small" style="color:var(--ok);font-weight:600">✓ Bạn đang tập bài này</span>':ok?(others.has(id)?'<span class="small mute">Đã có trong buổi này</span>':`<div class="row">${ctx.isToday?`<button class="btn ghost" data-pick="${pat}|${id}|today|${day}|${cur||""}">Chỉ hôm nay</button>`:''}<button class="btn" data-pick="${pat}|${id}|always|${day}|${cur||""}">Đổi cho mọi buổi${ctx.home?' ở nhà':''}</button></div>`)
    :`<span class="small" style="color:var(--warn)">${ph.id==='P1'&&['smith_squat','bb_squat','bb_rdl'].includes(id)?'Để dành từ giai đoạn 2':(ctx.home&&reqOf(id).some(t=>MM[t])?'Chỉ có ở phòng gym':'Bạn chưa có: '+esc(reqOf(id).filter(t=>!avail(t,ctx)).map(t=>MM[t]?MM[t].n:EQN[t]).join(', ')))}</span>`}</div>`}).join('');
- dlg(`<h2 style="margin-top:4px">Đổi bài: ${esc(EX[pat][0])}</h2><p class="mute small" style="margin:4px 0 8px">${DOWF[day]} · ${ctx.home?'tập ở nhà':'ở phòng gym'}. Chọn bài thay thế cùng nhóm cơ (bài giống nhất ở trên). <b>Chỉ hôm nay</b>: buổi sau quay lại bài cũ. <b>Luôn dùng</b>: đổi hẳn.</p>${opts}
- ${P.swap?.[sk]||(P.tmpSwap?.date===today()&&P.tmpSwap.map?.[pat])?`<div class="row" style="margin-top:12px"><button class="btn ghost" data-pick="${pat}||reset|${day}">Dùng lại bài mặc định</button></div>`:''}`);
+ const okL=[],naL=[];opts.split('<div class="opt ').slice(1).forEach(x=>(x.startsWith('na')?naL:okL).push('<div class="opt '+x));const opts2=okL.join('')+(naL.length?`<details style="margin-top:8px"><summary class="small mute" style="min-height:44px;display:flex;align-items:center">Bài chưa dùng được (${naL.length})</summary>${naL.join('')}</details>`:'');
+ dlg(`<h2 style="margin-top:4px">Đổi bài: ${esc(EX[cur||pat][0])}</h2><p class="mute small" style="margin:4px 0 0">${DOWF[day]} · ${ctx.home?'tập ở nhà':'ở phòng gym'} · bài giống nhất ở trên</p><details class="swhelp"><summary>ⓘ Hai nút đổi khác nhau thế nào?</summary><p><b>Đổi cho mọi buổi</b>: cả chương trình dùng bài mới.${ctx.isToday?' <b>Chỉ hôm nay</b>: buổi sau quay lại bài cũ.':''}</p></details>${(()=>{const m=cur&&EX[cur][1];return m&&MM[m]&&!ctx.home?`<button class="btn ghost" style="width:100%;margin:0 0 10px;border-color:var(--warn)" data-nomach2="${m}" data-test="swap-nomach">Phòng tập không có ${esc(MM[m].n)}: bỏ máy này khỏi mọi buổi</button>`:''})()}${opts2}
+ ${P.swap?.[sk]||Object.values(P.swapEx||{}).includes(cur)||(P.tmpSwap?.date===today()&&P.tmpSwap.map?.[pat])?`<div class="row" style="margin-top:12px"><button class="btn ghost" data-pick="${pat}||reset|${day}|${cur||""}">Dùng lại bài mặc định</button></div>`:''}`,'s:'+pat+'|'+day);
 }
-function pickSwap(pat,id,mode,day){
+function upMap(){const o={};for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()+i);const k=ymd(d);const s=weekPlan(k).map[d.getDay()];if(s)o[k]=s.items.map(it=>it.id)}return o}
+function machMsg(m,before,on){const after=upMap();const exs=Object.keys(EX).filter(id=>EX[id][1]===m);let n=0;const neu=new Set();
+ for(const k of Object.keys(before)){const b=before[k],a=after[k]||[];if(on?a.some(x=>exs.includes(x)):b.some(x=>exs.includes(x))){n++;for(const x of a)if(!b.includes(x))neu.add(EX[x][0])}}
+ return on?`Đã thêm ${MM[m].n}: ${n} buổi trong 2 tuần tới dùng lại máy này.`:(n?`Đã bỏ ${MM[m].n} khỏi ${n} buổi trong 2 tuần tới`+(neu.size?`, thay bằng: ${[...neu].join(', ')}.`:'.'):`Đã bỏ ${MM[m].n}. 2 tuần tới không có buổi nào dùng máy này.`)}
+const IC=(d,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I={swap:IC('<path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>'),timer:IC('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'),edit:IC('<path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/>'),food:IC('<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/>'),plus:IC('<path d="M12 5v14M5 12h14"/>')};
+function machSet(m,on){const s0=todaySession();const oldW=WIP?JSON.parse(JSON.stringify(WIP)):null;const old=P.gym?P.gym.slice():null;const before=upMap();const g=P.gym||GYM_MACH;P.gym=on?[...new Set([...g,m])]:g.filter(x=>x!==m);changed();try{const s1=todaySession();if(s0&&s1&&WIP?.ex)for(const it of s0.items){const w=WIP.ex[it.id];if(!w||!(w.st||w.done?.some(Boolean)))continue;const ni=s1.items.find(x=>x.pat===it.pat);const nw=WIP.ex[ni?.id];if(ni&&ni.id!==it.id&&!(nw&&(nw.st||nw.done?.some(Boolean)))){WIP.ex[ni.id]={...newW(ni),st:w.st||'done',why:w.why,feel:w.feel,done:(w.done||[]).slice(0,ni.sets).concat(Array(Math.max(0,ni.sets-(w.done||[]).length)).fill(!!w.done?.every(Boolean)))};delete WIP.ex[it.id]}}saveWip();renderAll()}catch{}renderAll();try{renderMachines()}catch{}
+ toast(machMsg(m,before,on),'Hoàn tác',()=>{if(old)P.gym=old;else delete P.gym;if(oldW){WIP=oldW;saveWip()}changed();renderAll();try{renderMachines()}catch{}})}
+function upCount(f){let n=0;for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()+i);const s=weekPlan(ymd(d)).map[d.getDay()];if(s&&s.items.some(f))n++}return n}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-nomach2]');if(!b)return;$('mDlg').close();machSet(b.dataset.nomach2,false)});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-unswap]');if(!b)return;const [t,k]=b.dataset.unswap.split('|');const o=JSON.stringify({s:P.swap||{},x:P.swapEx||{}});if(t==='s'){P.swap={...P.swap};delete P.swap[k]}else{P.swapEx={...P.swapEx};delete P.swapEx[k]}changed();renderAll();toast('✓ Đã dùng lại '+EX[k.slice(2)][0]+' cho mọi buổi','Hoàn tác',()=>{const q=JSON.parse(o);P.swap=q.s;P.swapEx=q.x;changed();renderAll()})});
+function pickSwap(pat,id,mode,day,cur){const oldIt=+day===new Date().getDay()?todaySession()?.items.find(it=>it.pat===pat):null;const ow=oldIt&&WIP?.ex?.[oldIt.id];const sw0=JSON.stringify({s:P.swap||{},x:P.swapEx||{},t:P.tmpSwap||null});const wip0=WIP?JSON.stringify(WIP):null;P.swapEx={...(P.swapEx||{})};
  const ctx=ctxFor(+day);P.swap={...(P.swap||{})};const sk=swapKey(pat,ctx);
  const tm=P.tmpSwap&&P.tmpSwap.date===today()?{...P.tmpSwap.map}:{};
  if(mode==='today')tm[pat]=id;
- else{delete tm[pat];if(mode==='always')P.swap[sk]=id;else delete P.swap[sk]}
- const oldIt=+day===new Date().getDay()?todaySession()?.items.find(it=>it.pat===pat):null;const ow=oldIt&&WIP?.ex?.[oldIt.id];
- P.tmpSwap={date:today(),map:tm};$('mDlg').close();changed();
- if(ow&&(ow.st||ow.done?.some(Boolean))){const ni=todaySession()?.items.find(it=>it.pat===pat);if(ni&&ni.id!==oldIt.id&&WIP){WIP.ex[ni.id]={...newW(ni),st:ow.st||'done',why:ow.why,feel:ow.feel};delete WIP.ex[oldIt.id];saveWip();renderAll();toast('Đã chuyển dấu tích sang '+EX[ni.id][0])}}
+ else{delete tm[pat];const pre=sk.slice(0,2);
+  if(mode==='always'){const c=cur||id;let reverted=false;
+   for(const [kk,v] of Object.entries(P.swapEx))if(v===c&&kk===pre+id){delete P.swapEx[kk];reverted=true}
+   if(P.swap[sk]===c&&pat===id){delete P.swap[sk];reverted=true}
+   if(!reverted&&c!==id){delete P.swapEx[pre+id];P.swapEx[pre+c]=id}
+   else if(reverted&&c!==id&&upCount(it=>it.id===c)>0){delete P.swapEx[pre+id];P.swapEx[pre+c]=id}}
+  else{delete P.swap[sk];for(const [kk,v] of Object.entries(P.swapEx))if(v===cur&&kk.startsWith(pre))delete P.swapEx[kk]}}
+ 
+ P.tmpSwap={date:today(),map:tm};$('mDlg').close();changed();renderAll();window.__tickMsg='';
+ const doToast=()=>{if(mode!=='today')toast(mode==='always'?`✓ Đã đổi ${EX[cur||pat][0]} → ${EX[id][0]} cho mọi buổi (${upCount(it=>it.id===id)} buổi trong 2 tuần tới).${window.__tickMsg||''}`:'✓ Đã dùng lại bài mặc định cho mọi buổi.','Hoàn tác',()=>{const o=JSON.parse(sw0);P.swap=o.s;P.swapEx=o.x;P.tmpSwap=o.t;if(wip0){WIP=JSON.parse(wip0);saveWip()}changed();renderAll()});else toast('✓ Hôm nay tập '+EX[id][0]+'. Buổi sau quay lại bài cũ.'+(window.__tickMsg||''),'Hoàn tác',()=>{const o=JSON.parse(sw0);P.swap=o.s;P.swapEx=o.x;P.tmpSwap=o.t;if(wip0){WIP=JSON.parse(wip0);saveWip()}changed();renderAll()})};
+ if(ow&&(ow.st||ow.done?.some(Boolean))){const ni=todaySession()?.items.find(it=>it.pat===pat);if(ni&&ni.id!==oldIt.id&&WIP){WIP.ex[ni.id]={...newW(ni),st:ow.st||'done',why:ow.why,feel:ow.feel};delete WIP.ex[oldIt.id];saveWip();renderAll();window.__tickMsg=' Dấu tích đã chuyển sang bài mới.'}}
+ doToast();
 }
 /* ---------- phòng tập & tại nhà ---------- */
 function renderGym(){
@@ -1485,8 +2326,8 @@ function renderGym(){
   return `<tr><td><b>${esc(EX[p][0])}</b><br><span class="small mute">${esc(MM[EX[p][1]].n)}</span></td><td>${nm(a)}</td><td>${nm(b)}</td><td class="small">${ALT[p].filter(x=>x!==p&&x!==a&&x!==b).map(x=>esc(EX[x][0])).join(', ')}</td></tr>`}).join('')+'</tbody>';
 }
 const togArr=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
-$('gymM').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const old=(P.gym||GYM_MACH).slice(),id=b.dataset.v;P.gym=togArr(old,id);changed();renderMachines();
- toast((P.gym.includes(id)?'Đã thêm: ':'Đã bỏ: ')+MM[id].n,'Hoàn tác',()=>{P.gym=old;changed();renderMachines()})});
+$('gymM').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.dataset.v;machSet(id,!(P.gym||GYM_MACH).includes(id));try{renderGym()}catch{}});
+$('altQ').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#altTbl tbody tr').forEach(tr=>tr.hidden=!!q&&!tr.textContent.toLowerCase().includes(q))});
 document.querySelector('.jump').addEventListener('click',e=>{const b=e.target.closest('[data-jump]');if(b)$(b.dataset.jump).scrollIntoView({behavior:'smooth',block:'start'})});
 $('gymE').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;P.gymEq=togArr(P.gymEq||[],b.dataset.v);changed()});
 document.addEventListener('change',e=>{const s=e.target.closest?.('[data-dbsel]');if(!s||!s.value)return;const id=s.dataset.dbsel,n=+s.value;dbMig();if(!P[id].includes(n)){P[id].push(n);P[id].sort((x,y)=>x-y)}P.dbKg='';P.homeEq=[...new Set([...(P.homeEq||[]),id==='dbPairs'?'db':'kb'])];changed();toast('✓ Đã thêm '+n+' kg')});
@@ -1570,28 +2411,27 @@ Nếu ảnh không phải máy tập, để "ten" rỗng.`;
 $('idCam').onchange=e=>{idMachine(e.target.files[0]);e.target.value=''};
 $('idFile').onchange=e=>{idMachine(e.target.files[0]);e.target.value=''};
 function openMachine(id,extra){
- const m=MM[id];if(!m)return;const v=VIDS[id];const ph=phaseInfo();
- const used=Object.entries(EX).filter(([,e])=>e[1]===id).map(([k,e])=>e[0]+': '+fmtLoad(k,curLoad(k,ph)));
+ const m=MM[id];if(!m)return;const ph=phaseInfo();
+ const used=Object.entries(EX).filter(([,e])=>e[1]===id).map(([k,e])=>[e[0],fmtLoad(k,curLoad(k,ph))]);
  const has=(P.gym||GYM_MACH).includes(id);
- $('mBody').innerHTML=`<div class="row sb"><span class="tag">${m.g}</span><button class="x" id="mClose" aria-label="Đóng">✕</button></div>
- <h2 style="margin-top:6px">${esc(m.n)}</h2><p class="mute" style="margin:4px 0 12px">${esc(m.en)}</p>${extra||''}
+ $('mBody').innerHTML=dlgHead(`<span class="tag">${m.g}</span>`)+`${mBackTo?`<span class="tag">${m.g}</span>`:''}
+ <h2 style="margin-top:6px">${esc(m.n)}</h2><p class="mute" style="margin:2px 0 0">${esc(m.en)}</p>
+ ${!m.home&&!has?'<p class="small" style="margin:6px 0 0;color:var(--warn);font-weight:600">Phòng bạn không có máy này: lịch đang dùng bài thay thế.</p>':''}
+ ${used.length?`<div class="kgbox" data-test="mach-kg"><span class="lbl">Mức tạ gợi ý cho bạn</span>${used.map(([n,l])=>`<div class="kgrow"><b class="kgv">${esc(l)}</b><span class="kgn">${esc(n)}</span></div>`).join('')}</div>`:'<div style="height:12px"></div>'}${extra||''}
  <div class="bigpic">${mPic(id,'',true)}</div>
- ${m.home?'':`<div class="row" style="margin:0 0 10px"><label class="btn ghost" style="margin:0">${PH[id]?'Chụp lại ảnh máy ở phòng bạn':'Chụp máy này ở phòng bạn'}<input type="file" accept="image/*" capture="environment" id="mPh" hidden></label>${PH[id]?'<button class="btn ghost" id="mPhRm" type="button">Dùng lại ảnh mẫu</button>':''}</div>
- <p class="small mute" style="margin:0 0 10px">${PH[id]?'Đang dùng ảnh bạn chụp.':'Ảnh mẫu từ phòng tập khác, máy ở phòng bạn có thể trông hơi khác. Chụp máy thật ở phòng bạn để lần sau nhận ra ngay.'}</p>`}
- ${m.home?'':`<p class="small" style="margin:0 0 10px">${has?'✓ Có ở phòng tập của bạn.':'Không có ở phòng tập của bạn: lịch đang dùng bài thay thế.'} <button class="link" data-gymtog="${id}">${has?'Đánh dấu không có':'Đánh dấu có ở phòng tập'}</button></p>`}
- ${used.length?`<p class="note" style="margin:0 0 12px">Mức tạ gợi ý cho bạn: ${used.map(esc).join(' · ')}</p>`:''}
- <div class="row" style="margin:10px 0">
-  <a class="btn ghost" href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.yt)}" target="_blank" rel="noopener">Xem video mẫu trên YouTube</a>
- </div><p class="status mute" id="mSt"></p>
+ ${m.home?'':`<div class="row" style="margin:0 0 6px"><label class="btn ghost" style="margin:0">${PH[id]?'Chụp lại ảnh máy':'📷 Chụp máy này ở phòng bạn'}<input type="file" accept="image/*" capture="environment" id="mPh" hidden></label>${PH[id]?'<button class="btn ghost" id="mPhRm" type="button">Dùng lại ảnh mẫu</button>':''}</div>
+ ${REALPH[id]?'':`<p class="small mute" style="margin:0 0 10px">${PH[id]?'Đang dùng ảnh bạn chụp.':'Ảnh mẫu: máy ở phòng bạn có thể trông hơi khác.'}</p>`}`}
+ <a class="btn ghost" href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.yt)}" target="_blank" rel="noopener">▶ Xem video mẫu trên YouTube</a><p class="status mute" id="mSt"></p>
  ${m.home?'':`<h3>Chỉnh máy</h3><ul class="steps">${m.set.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`}
  <h3>Thực hiện</h3><ol class="steps">${m.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
- <h3>Lỗi hay gặp</h3><ul class="steps">${m.er.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;
- if(!$('mDlg').open)$('mDlg').showModal();
- $('mClose').onclick=()=>$('mDlg').close();
+ <h3>Lỗi hay gặp</h3><ul class="steps">${m.er.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+ ${m.home?'':`<p class="gymline"><span>${has?'✓ Có ở phòng tập của bạn':'Không có ở phòng tập của bạn'}</span><button class="link" data-gymtog="${id}" data-test="mach-toggle">${has?'Phòng tôi không có máy này':'Phòng tôi có máy này: dùng lại'}</button></p>`}`;
+ dlgWire('m:'+id);
  const phI=$('mPh');if(phI)phI.onchange=async()=>{const f=phI.files[0];if(!f)return;$('mSt').innerHTML='<span class="spin"></span> Đang lưu ảnh…';try{await savePhoto(id,f);openMachine(id)}catch(e){$('mSt').textContent='Chưa lưu được ảnh: '+(e.message||e.code)}};
  const pr=$('mPhRm');if(pr)pr.onclick=async()=>{delete PH[id];await store.set('mphoto',PH).catch(()=>{});renderMachines();renderAll();openMachine(id)};
 }
 $('mDlg').addEventListener('click',e=>{if(e.target===$('mDlg'))$('mDlg').close()});
+$('mDlg').addEventListener('close',()=>{mBackTo=null});
 
 /* ================= GỢI Ý BỮA CÒN LẠI ================= */
 function tOf(d){return (P.dayTime&&P.dayTime[d])||P.time}
@@ -1800,11 +2640,11 @@ async function addMeal(date,meal){
 }
 const PORT=[[.5,'½'],[.75,'¾'],[1,'1'],[1.25,'1¼'],[1.5,'1½']];
 function baseOf(x){if(!x.base){x.base={kcal:x.kcal,p:x.p,c:x.c,f:x.f,kp:x.kp};if(x.mul===undefined)x.mul=1}return x.base}
-function setPort(x,m){const b=baseOf(x);x.mul=m;for(const k of ['kcal','p','c','f'])x[k]=Math.round(b[k]*m);x.kp=b.kp+(m!==1?' · '+PORT.find(q=>q[0]===m)[1]+' phần':'')}
+function setPort(x,m){const b=baseOf(x);x.mul=m;for(const k of ['kcal','p','c','f'])x[k]=Math.round(b[k]*m);const pf=PORT.find(q=>q[0]===m);const q=parseFloat(b.kp),u=String(b.kp||'').replace(/^[\d.,]+\s*/,'');x.kp=m===1?b.kp:!pf&&q>0&&u?(Math.round(q*m*10)/10+' '+u).replace('.',','):b.kp+' · '+(pf?.[1]??String(Math.round(m*100)/100).replace('.',','))+' phần'}
 function portSeg(x,i,attr){baseOf(x);return `<div class="small mute" style="margin-top:6px">Bạn ăn bao nhiêu so với ảnh?</div><div class="seg port" role="group" aria-label="Khẩu phần ${esc(x.ten)}">${PORT.map(([m,l])=>`<button type="button" ${attr}="${i}:${m}" aria-pressed="${x.mul===m}" aria-label="${esc(x.ten)}: ${m===1?'đúng như ảnh':l+' phần'}">${l}</button>`).join('')}</div>`}
 let toastT=null;
 function toast(msg,lbl,fn){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}
- clearTimeout(toastT);t.innerHTML=`<span>${esc(msg)}</span>${fn?`<button type="button" data-test="undo">${esc(lbl||'Hoàn tác')}</button>`:''}`;t.hidden=false;
+ clearTimeout(toastT);const wb=$('wDone');t.style.bottom=wb&&wb.offsetParent&&!$('mDlg')?.open?'calc(150px + env(safe-area-inset-bottom))':'';t.innerHTML=`<span>${esc(msg)}</span>${fn?`<button type="button" data-test="undo">${esc(lbl||'Hoàn tác')}</button>`:''}`;t.hidden=false;
  const b=t.querySelector('button');if(b)b.onclick=async()=>{t.hidden=true;clearTimeout(toastT);try{await fn()}catch(e){toast('Chưa hoàn tác được: '+(e.message||e.code))}};
  toastT=setTimeout(()=>t.hidden=true,8000)}
 async function putDay(k,next){const prev=DAY;if(dayKey===k){DAY=next;renderMeals();renderHistory()}else if(k===today()){todayKcal=sumBy(next.meals||[],'kcal');todayP=sumBy(next.meals||[],'p');try{renderKcalToday()}catch{}}try{await store.set('day:'+k,next)}catch(e){if(dayKey===k){DAY=prev;renderMeals();renderHistory()}throw e}await updSum(k,next);renderHistory()}
@@ -1826,18 +2666,29 @@ async function saveMeal(){
 function bankAll(){return [...(P.myFoods||[]),...BANK]}
 function bk(id){return bankAll().find(x=>x.id===id)||BANK[0]}
 const noAcc=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
-function qRec(){try{return JSON.parse(localStorage.getItem('gymapp.qrec')||'[]').filter(id=>bankAll().some(b=>b.id===id))}catch{return []}}
-function qRecAdd(id){try{const r=[id,...qRec().filter(x=>x!==id)].slice(0,6);localStorage.setItem('gymapp.qrec',JSON.stringify(r))}catch{}}
+function qRec(){const all=bankAll(),ok=id=>all.some(b=>b.id===id);let r=[];try{r=JSON.parse(localStorage.getItem('gymapp.qrec')||'[]')}catch{}
+ const byName=n=>{const k=noAcc(n||'');return k?all.find(b=>noAcc(b.n)===k)||all.find(b=>k.length>3&&noAcc(b.n).startsWith(k)):null};
+ const hist=(DAY.meals||[]).slice().reverse().map(m=>byName(m.items?.[0]?.ten)||byName(m.name)).filter(Boolean).map(b=>b.id);
+ r=[...r,...(P.qrec||[]),...hist,...(P.myFoods||[]).map(b=>b.id)];
+ if(r.length<4)r.push('trung_luoc','sua_chua_hl','com_ga','whey_nuoc');
+ return r.filter((id,i,a)=>ok(id)&&a.indexOf(id)===i).slice(0,6)}
+function renderQRec(){const rc=qRec();$('qRecent').innerHTML=rc.map(id=>{const b=bk(id);return `<button type="button" data-qr="${b.id}" aria-label="Ghi 1 phần ${esc(b.n)}, ${b.kcal} kcal">＋ ${esc(b.n)} <span class="mute">${b.kcal}</span></button>`}).join('')}
+function qRecAdd(id){try{const r=[id,...qRec().filter(x=>x!==id)].slice(0,6);localStorage.setItem('gymapp.qrec',JSON.stringify(r))}catch{}try{P.qrec=[id,...(P.qrec||[]).filter(x=>x!==id)].slice(0,6);changed()}catch{}}
 function renderQFood(){const q=noAcc($('qSearch').value.trim());const cur=$('qFood').value;const qt=q.split(/\s+/).filter(Boolean);const all=bankAll().filter(b=>{if(!qt.length)return true;const ws=noAcc(b.n+' '+b.kp).split(/[^a-z0-9]+/);return qt.every(t=>ws.some(w=>w.startsWith(t)))});
  const o=b=>`<option value="${b.id}">${esc(b.n)} · ${esc(b.kp)} · ${b.kcal} kcal</option>`;const my=all.filter(b=>b.my),main=all.filter(b=>!b.my&&!b.roles.includes('an_vat')),sn=all.filter(b=>!b.my&&b.roles.includes('an_vat'));
  $('qFood').innerHTML=all.length?(my.length?`<optgroup label="Món của tôi">${my.map(o).join('')}</optgroup>`:'')+(main.length?`<optgroup label="Món ăn, bữa phụ">${main.map(o).join('')}</optgroup>`:'')+(sn.length?`<optgroup label="Ăn vặt (tính theo 1 cái / 1 gói)">${sn.map(o).join('')}</optgroup>`:''):'<option value="" disabled selected>Không thấy món này — chụp ảnh hoặc tả bằng chữ ở trên</option>';
  if(all.some(b=>b.id===cur))$('qFood').value=cur;$('qAdd').disabled=!all.length;
- const rc=qRec();$('qRecent').innerHTML=rc.length?'<span class="small mute" style="align-self:center">Hay ăn:</span>'+rc.map(id=>{const b=bk(id);return `<button type="button" data-qr="${b.id}">${esc(b.n)}</button>`}).join(''):'';
+ renderQRec();
  if(all.length)qInfo();else $('qInfo').textContent=''}
 function renderMyFoods(){const l=P.myFoods||[];$('qMy').hidden=!l.length;$('qMyL').innerHTML=l.map(b=>`<button type="button" data-myx="${b.id}" aria-label="Xoá ${esc(b.n)} khỏi Món của tôi">${esc(b.n)} · ${b.kcal} kcal ✕</button>`).join('')}
 $('qMyL').addEventListener('click',e=>{const b=e.target.closest('[data-myx]');if(!b)return;const old=P.myFoods.find(x=>x.id===b.dataset.myx);P.myFoods=P.myFoods.filter(x=>x!==old);changed();renderQFood();renderMyFoods();toast('Đã xoá “'+old.n+'”','Hoàn tác',()=>{P.myFoods=[old,...(P.myFoods||[])];changed();renderQFood();renderMyFoods()})});
 $('qSearch').addEventListener('input',renderQFood);
-$('qRecent').addEventListener('click',e=>{const b=e.target.closest('[data-qr]');if(b){$('qSearch').value='';renderQFood();$('qFood').value=b.dataset.qr;qInfo()}});
+$('fTop').addEventListener('click',e=>{const b=e.target.closest('[data-fact]');if(!b)return;const a=b.dataset.fact;
+ if(a==='cam'){$('fCam').click();return}
+ const d=$('qBox');d.open=true;
+ const c=a==='fav'&&$('qRecent').querySelector('[data-qr]');if(c){c.focus();return}
+ d.scrollIntoView({block:'start',behavior:'smooth'});$('qSearch').focus()});
+$('qRecent').addEventListener('click',e=>{const b=e.target.closest('[data-qr]');if(b){$('qSearch').value='';renderQFood();$('qFood').value=b.dataset.qr;$('qMul').value='1';qInfo();$('qTime').value=hm(nowMin());$('qAdd').click()}});
 renderQFood();renderMyFoods();
 function qInfo(){if(!$('qFood').value)return;const b=bk($('qFood').value),m=+$('qMul').value;$('qInfo').textContent=`${b.kp} × ${String(m).replace('.',',')} = ${Math.round(b.kcal*m)} kcal, ${Math.round(b.p*m)} g đạm`}
 $('qFood').onchange=qInfo;$('qMul').onchange=qInfo;
@@ -1856,20 +2707,26 @@ function dayTarget(d,k){let t=k===today()||!(d.target&&d.target.kcal)?tgtNow():d
 $('fBurn').addEventListener('change',async e=>{const n=Math.max(0,Math.min(5000,Math.round(+e.target.value||0)));const k=dayKey;const cur=await dayOf(k);try{await putDay(k,{...cur,burn:n||undefined});toast(n?'✓ Đã lưu '+n+' kcal vận động':'Đã xoá số calo vận động')}catch(er){toast('⚠ Chưa lưu được: '+(er.message||er.code))}renderKcalToday()});
 let todayKcal=0,todayP=0;
 let editMeal=null;
-function editBox(m){return `<div class="medit" data-test="meal-edit"><b>Sửa “${esc(m.name)}”</b><div class="fld" style="margin:6px 0 0"><label>Tên món <input type="text" maxlength="60" value="${esc(m.name)}" data-ename="1" data-test="edit-name"></label></div><div class="fld" style="margin:6px 0 0"><label>Giờ ăn <input type="time" value="${esc(m.at)}" data-mt="${esc(m.id)}" aria-label="Giờ ăn ${esc(m.name)}"></label></div><div class="fld" style="margin:6px 0 0"><label>Bữa <select data-etype="1" aria-label="Loại bữa">${slotOpts(m.type)}</select></label></div>${m.items.map((x,i)=>`<div class="it"><b>${esc(x.ten)}</b> <span class="mute small">${esc(x.kp||'')}</span>${m.src==='bank'?'':portSeg(x,i,'data-eport')}<div class="nums">${[['kcal','kcal'],['p','Đạm g'],['c','Tinh bột g'],['f','Béo g']].map(([k,l])=>`<div><label>${l}<input type="number" inputmode="numeric" data-ei="${i}" data-ek="${k}" value="${x[k]}"></label></div>`).join('')}</div></div>`).join('')}
+function editBox(m){return `<div class="medit" data-test="meal-edit"><b>Sửa “${esc(m.name)}”</b><div class="fld" style="margin:6px 0 0"><label>Tên món <input type="text" maxlength="60" value="${esc(m.name)}" data-ename="1" data-test="edit-name"></label></div><div class="fld" style="margin:6px 0 0"><label>Giờ ăn <input type="time" value="${esc(m.at)}" data-mt="${esc(m.id)}" aria-label="Giờ ăn ${esc(m.name)}"></label></div><div class="fld" style="margin:6px 0 0"><label>Bữa <select data-etype="1" aria-label="Loại bữa">${slotOpts(m.type)}</select></label></div>${m.items.map((x,i)=>`<div class="it"><b>${esc(x.ten)}</b> <span class="mute small">${esc(x.kp||'')}</span>${m.src==='bank'?`<div class="row" style="margin-top:6px;flex-wrap:nowrap;align-items:center"><span class="small mute">Số phần:</span><button type="button" class="btn ghost" style="flex:none;min-width:44px" data-estep="${i}:-0.5" aria-label="Bớt nửa phần">−</button><b>${(()=>{const b=baseOf(x);const q=parseFloat(b.kp);const u=String(b.kp||'').replace(/^[\d.,]+\s*/,'');return q>0&&u?(Math.round(q*(x.mul||1)*10)/10+' '+u).replace('.',','):String(x.mul||1).replace('.',',')+' phần'})()}</b><button type="button" class="btn ghost" style="flex:none;min-width:44px" data-estep="${i}:0.5" aria-label="Thêm nửa phần">+</button></div>`:portSeg(x,i,'data-eport')}<div class="nums">${[['kcal','kcal'],['p','Đạm g'],['c','Tinh bột g'],['f','Béo g']].map(([k,l])=>`<div><label>${l}<input type="number" inputmode="numeric" data-ei="${i}" data-ek="${k}" value="${x[k]}"></label></div>`).join('')}</div></div>`).join('')}
  <div class="fld" style="margin-top:8px"><label>Ghi chú<textarea data-enote="1" rows="2" placeholder="Ví dụ: ăn hết nước dùng, cơm nửa bát">${esc(m.note||'')}</textarea></label></div>
  <p style="margin:8px 0"><b>Tổng: <span id="eTot">${fmtN(sumBy(m.items,'kcal'))}</span> kcal</b></p><div class="row"><button class="btn" data-esave="1" data-test="save-edit">Lưu thay đổi</button><button class="btn ghost" data-ecancel="1">Huỷ</button><button class="btn ghost" data-emy="1" data-test="save-myfood" type="button">☆ Lưu vào Món của tôi</button></div></div>`}
 const PROT=[['Sữa chua Hy Lạp không đường 1 hũ 150 g',90,15],['Whey 1 muỗng pha nước',120,24],['3 lòng trắng trứng + 1 quả trứng luộc',120,17],['Ức gà luộc 100 g',165,31],['Tôm luộc 100 g',100,24],['Đậu phụ non 1 hộp 300 g',150,15],['Sữa đậu nành không đường 1 hộp 250 ml',90,8],['Cá ngừ ngâm nước 1 lon nhỏ 85 g',100,22]];
 function protBox(rem){if(!(rem.p>=15&&rem.kcal<rem.p*9))return '';const k=Math.max(0,rem.kcal);const ok=PROT.filter(x=>x[1]<=Math.max(130,k+60)).sort((a,b)=>b[2]/b[1]-a[2]/a[1]).slice(0,3);
  return `<div class="note" data-test="protein-tip" style="margin-top:10px"><b>Còn thiếu ${Math.round(rem.p)} g đạm, calo còn ít (${fmtN(k)} kcal)</b><div class="small" style="margin-top:4px">Chọn món nhiều đạm, ít calo (dễ mua ở 7-Eleven, siêu thị, hawker):</div><ul class="tips" style="margin:6px 0 0">${ok.map(x=>`<li><b>${esc(x[0])}</b>: ~${x[1]} kcal, ${x[2]} g đạm</li>`).join('')}</ul></div>`}
+const SLOTICO={sang:'☀️',phu1:'🍎',trua:'🍱',phu2:'🥤',toi:'🌙',phu3:'🥛',pre:'⚡',post:'💪'};
 function renderMeals(){try{renderMealRem()}catch{}
  const ms=(DAY.meals||[]).slice().sort((a,b)=>toMin(a.at)-toMin(b.at));const isToday=dayKey===today();const tg=dayTarget(DAY,dayKey);
  {const b=+DAY.burn||0,a=burnAdd(DAY),nu=nutrition(),ex=Math.round(nu.tdee-nu.bmr);if(document.activeElement!==$('fBurn'))$('fBurn').value=b||'';$('fBurnTx').textContent=b?(a?`Bạn vận động nhiều hơn mức app đã tính sẵn (~${fmtN(ex)} kcal/ngày), nên mức ăn hôm nay tăng thêm ${fmtN(a)} kcal (một nửa phần dư, để an toàn).`:`Mức vận động này đã nằm trong số calo app tính sẵn (~${fmtN(ex)} kcal/ngày), mức ăn giữ nguyên.`):`Mở app Thể dục hoặc Sức khoẻ trên iPhone, xem mục Năng lượng hoạt động (Active Energy) cuối ngày rồi nhập vào đây. App đã tính sẵn ~${fmtN(ex)} kcal vận động/ngày; chỉ phần vượt mới được cộng thêm một nửa.`}
- $('fMeals').innerHTML=ms.length?ms.map(m=>`<div class="meal" data-test="meal">${m.photo&&String(m.photo).startsWith('/_blob/')?`<img src="${esc(m.photo)}" alt="${esc(m.name)}">`:'<div class="ph0"></div>'}<div><b>${esc(m.name)}</b><br><span class="small">${esc((SLOTDEF[m.type]||[m.type])[0])} · ${esc(m.at)}</span><br><span class="mute small">Đạm ${num(m.p,0)} g · Tinh bột ${num(m.c,0)} g · Béo ${num(m.f,0)} g</span>${m.note?`<span class="small mnote" data-test="meal-note">📝 ${esc(m.note)}</span>`:''}</div><div style="text-align:end"><b>${fmtN(num(m.kcal,0))}</b><span class="small mute"> kcal</span><br><span class="row" style="gap:4px;justify-content:flex-end;flex-wrap:nowrap"><button class="x" data-edit="${esc(m.id)}" data-test="edit-meal" aria-label="Sửa ${esc(m.name)}" aria-expanded="${editMeal?.id===m.id}" style="font-size:13px;width:auto;padding:0 8px">Sửa</button><button class="x" data-del="${esc(m.id)}" data-test="delete-meal" aria-label="Xoá ${esc(m.name)}">✕</button></span></div></div>${editMeal?.id===m.id?editBox(editMeal):''}`).join(''):'<p class="mute">Chưa có bữa ăn nào trong ngày này.</p>';
+ $('fMeals').innerHTML=ms.length?ms.map(m=>`<div class="meal" data-test="meal">${m.photo&&String(m.photo).startsWith('/_blob/')?`<img src="${esc(m.photo)}" alt="" onerror="this.outerHTML='<div class=ph0 aria-hidden=true>🍽</div>'">`:`<div class="ph0" aria-hidden="true">${SLOTICO[m.type]||'🍽'}</div>`}<div><b>${esc(m.name)}</b><br><span class="small">${esc((SLOTDEF[m.type]||[m.type])[0])} · ${esc(m.at)}</span><br><span class="mute small">Đạm ${num(m.p,0)} · Bột ${num(m.c,0)} · Béo ${num(m.f,0)} g</span>${m.note?`<span class="small mnote" data-test="meal-note">📝 ${esc(m.note)}</span>`:''}</div><div style="text-align:end"><b>${fmtN(num(m.kcal,0))}</b><span class="small mute"> kcal</span><br><span class="row" style="gap:4px;justify-content:flex-end;flex-wrap:nowrap"><button class="x" data-edit="${esc(m.id)}" data-test="edit-meal" aria-label="Sửa ${esc(m.name)}" aria-expanded="${editMeal?.id===m.id}" style="font-size:13px;width:auto;padding:0 8px">Sửa</button>${dayKey!==today()?`<button class="link" data-again="${esc(m.id)}" data-test="eat-again" style="font-size:13px;width:auto;padding:0 8px">Ăn lại hôm nay</button>`:''}<button class="x" style="margin-left:10px" data-del="${esc(m.id)}" data-test="delete-meal" aria-label="Xoá ${esc(m.name)}">✕</button></span></div></div>${editMeal?.id===m.id?editBox(editMeal):''}`).join(''):'<p class="mute">Chưa có bữa ăn nào trong ngày này.</p>';
  const t={k:sumBy(ms,'kcal'),p:sumBy(ms,'p'),c:sumBy(ms,'c'),f:sumBy(ms,'f')};
- $('fSum').innerHTML=`<b style="font-size:22px;font-family:Archivo,sans-serif">${fmtN(t.k)}</b> / ${fmtN(tg.kcal)} kcal · ${t.k<=tg.kcal?'còn '+fmtN(tg.kcal-t.k):'vượt '+fmtN(t.k-tg.kcal)} kcal`;
+ {const left=Math.round(tg.kcal-t.k),dl=isToday?'Hôm nay':pd(dayKey).getDate()+'/'+(pd(dayKey).getMonth()+1);
+  $('fSum').innerHTML=`<span class="k1">Đã ăn <b>${fmtN(t.k)}</b></span><span class="k1">Mục tiêu <b>${fmtN(tg.kcal)}</b></span><span class="k1">${ms.length} bữa · ${dl}</span>`;
+  const rg=$('fRing');rg.style.setProperty('--p',Math.min(100,t.k/Math.max(1,tg.kcal)*100).toFixed(1));rg.classList.toggle('over',t.k>tg.kcal*1.05);
+  $('fLeft').textContent=fmtN(Math.abs(left));$('fLeftL').textContent=left>=0?'kcal còn lại':'kcal vượt mức';
+  rg.setAttribute('aria-label',(left>=0?'Còn ':'Vượt ')+fmtN(Math.abs(left))+' kcal, đã ăn '+fmtN(t.k)+' trên '+fmtN(tg.kcal));
+  $('fTopH').textContent=isToday?(left>=0?'Hôm nay bạn còn':'Hôm nay đã vượt'):'Ngày '+dl}
  $('fBar').style.width=Math.min(100,t.k/tg.kcal*100)+'%';$('fBar').className=t.k>tg.kcal*1.05?'over':'';
- $('fMacro').innerHTML=[['Đạm',t.p,tg.p],['Tinh bột',t.c,tg.c],['Béo',t.f,tg.f]].map(([n,v,g])=>`<div>${n} ${Math.round(v)}/${g} g<div class="bar"><i class="p" style="width:${Math.min(100,v/Math.max(g,1)*100)}%"></i></div></div>`).join('');
+ $('fMacro').innerHTML=[['Đạm',t.p,tg.p,0],['Tinh bột',t.c,tg.c,1],['Béo',t.f,tg.f,1]].map(([n,v,g,cap])=>{const ov=cap&&v>g*1.1;return `<div class="mc${ov?' over':''}"><span class="mn">${n}${ov?' · vượt':''}</span> <span class="mv"><b>${Math.round(v)}</b>/${g} g</span><div class="bar"><i class="p${ov?' over':''}" style="width:${Math.min(100,v/Math.max(g,1)*100)}%"></i></div></div>`}).join('');
  if(isToday){const tr=trainToday(today()),now=nowMin(),sg=suggest(tg,ms,now,tr);const last=(lastSaved&&ms.find(m=>m.id===lastSaved.id))||ms[ms.length-1];
   const tips=[...sg.tips,...rules(ms,nutrition(),now,tr,last)].filter((x,i,a)=>a.indexOf(x)===i).slice(0,4);
   $('fSug').innerHTML=`<h3 style="margin-top:18px">Gợi ý cho các bữa còn lại</h3><p class="small" style="margin:6px 0 0">Còn lại <b data-test="remaining">${fmtN(Math.max(0,sg.rem.kcal))} kcal</b> · đạm còn ${Math.max(0,Math.round(sg.rem.p))} g${tr?` · hôm nay tập lúc ${P.time}`:''}</p>
@@ -1878,21 +2735,27 @@ function renderMeals(){try{renderMealRem()}catch{}
   ${tips.length?`<ul class="tips">${tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`;
   todayKcal=t.k;todayP=t.p;
  }else $('fSug').innerHTML='';
+ renderQRec();
  renderKcalToday();
 }
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-qgo]');if(!b)return;location.hash='#food';setTimeout(()=>{if(b.dataset.qgo==='cam')$('fCam').click();else{const d=$('qBox');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'})}$('qSearch')?.focus()}},250)});
+document.addEventListener('click',e=>{if(!e.target.closest?.('#tWSave'))return;$('hW').value=$('tW').value;$('hWSave').click();setTimeout(()=>{const t=$('hWSt')?.textContent||'';toast(t||'✓ Đã lưu cân nặng');if(!/Nhập/.test(t))$('tW').value=''},400)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='tW'||e.target.id==='hW')){e.preventDefault();(e.target.id==='tW'?$('tWSave'):$('hWSave')).click()}});
 function renderKcalToday(){
- const nu=nutrition();const tgK=dayKey===today()?dayTarget(DAY,today()).kcal:nu.tgt;$('tKcalTxt').textContent=`Đã ăn ${fmtN(todayKcal)} / ${fmtN(tgK)} kcal · đạm ${Math.round(todayP)}/${nu.pro} g`;
+ const nu=nutrition();const tgK=dayKey===today()?dayTarget(DAY,today()).kcal:nu.tgt;const left=Math.round(tgK-todayKcal);$('tKcalTxt').innerHTML=`<b style="font-size:17px">${left>=0?'Còn '+fmtN(left)+' kcal':'Đã vượt '+fmtN(-left)+' kcal'}</b>Đã ăn ${fmtN(todayKcal)}/${fmtN(tgK)} · đạm ${Math.round(todayP)}/${nu.pro} g`;const mini=$('tKcalMini');if(mini)mini.textContent=`🍽 ${left>=0?'Còn '+fmtN(left):'Vượt '+fmtN(-left)} kcal hôm nay · đạm ${Math.round(todayP)}/${nu.pro} g →`;
  $('tKcalBar').style.width=Math.min(100,todayKcal/tgK*100)+'%';
  if(dayKey===today()){const sg=suggest(dayTarget(DAY,today()),DAY.meals||[],nowMin(),trainToday(today()));const s=sg.slots[0];
   $('tNext').textContent=s?`Bữa tiếp theo: ${s.label.toLowerCase()} lúc ${hm(s.time)}, khoảng ${fmtN(s.kcal)} kcal và ${s.p} g đạm.`:(sg.tips[0]||'')}
 }
 $('fMeals').addEventListener('click',async e=>{const k=dayKey;
- const ed=e.target.closest('[data-edit]');if(ed){const m=(DAY.meals||[]).find(x=>x.id===ed.dataset.edit);editMeal=editMeal?.id===ed.dataset.edit||!m?null:JSON.parse(JSON.stringify(m));renderMeals();return}
+ const ag=e.target.closest('[data-again]');if(ag){const m=(DAY.meals||[]).find(x=>x.id===ag.dataset.again);if(!m)return;const nm={...JSON.parse(JSON.stringify(m)),id:Date.now().toString(36),at:hm(nowMin())};delete nm.img;await addMeal(today(),nm);try{const td=await store.get('day:'+today());todayKcal=sumBy(td?.meals||[],'kcal');todayP=sumBy(td?.meals||[],'p');renderKcalToday()}catch{}toast(`✓ Đã ghi “${m.name}” vào hôm nay (${fmtN(m.kcal)} kcal)`,'Hoàn tác',()=>removeMeal(today(),nm.id));return}
+ const ed=e.target.closest('[data-edit]');if(ed){const m=(DAY.meals||[]).find(x=>x.id===ed.dataset.edit);editMeal=editMeal?.id===ed.dataset.edit||!m?null:JSON.parse(JSON.stringify(m));if(editMeal&&!(editMeal.items||[]).length)editMeal.items=[{ten:editMeal.name,kp:'1 phần',kcal:num(editMeal.kcal,0),p:num(editMeal.p,0),c:num(editMeal.c,0),f:num(editMeal.f,0)}];if(editMeal&&!(editMeal.items||[]).length)editMeal.items=[{ten:m.name,kp:m.kp||'1 phần',kcal:m.kcal||0,p:m.p||0,c:m.c||0,f:m.f||0}];renderMeals();return}
+ const es=e.target.closest('[data-estep]');if(es&&editMeal){const [i,d]=es.dataset.estep.split(':');const x=editMeal.items[+i];const q=parseFloat(baseOf(x).kp);const st=q>1?1/q:.5;setPort(x,Math.max(st,Math.min(10,Math.round(((x.mul||1)+Math.sign(+d)*st)*1000)/1000)));renderMeals();return}
  const ep=e.target.closest('[data-eport]');if(ep&&editMeal){const [i,m]=ep.dataset.eport.split(':');setPort(editMeal.items[+i],+m);renderMeals();return}
  if(e.target.closest('[data-ecancel]')){editMeal=null;renderMeals();return}
  if(e.target.closest('[data-emy]')&&editMeal){const nm=mealTot(editMeal);P.myFoods=P.myFoods||[];const id='my_'+Date.now().toString(36);const ex=P.myFoods.find(x=>x.n===nm.name);const it={id:ex?ex.id:id,my:1,n:nm.name,kp:'1 phần như hôm ' +(k||'').slice(8)+'/'+(k||'').slice(5,7),kcal:nm.kcal,p:nm.p,c:nm.c,f:nm.f,roles:nm.kcal<250?['an_vat']:['trua','toi']};P.myFoods=[it,...P.myFoods.filter(x=>x.id!==it.id)].slice(0,30);changed();renderQFood();renderMyFoods?.();toast('☆ Đã lưu “'+nm.name+'” vào Món của tôi. Lần sau chọn ở ô “Thêm nhanh”.');return}
  if(e.target.closest('[data-esave]')&&editMeal){const old=(DAY.meals||[]).find(x=>x.id===editMeal.id),nm=mealTot(editMeal);delete nm.typeSet;editMeal=null;try{await replaceMeal(k,nm);if(old)toast('Đã sửa “'+nm.name+'”','Hoàn tác',()=>replaceMeal(k,old))}catch(er){toast('Chưa lưu được: '+(er.message||er.code))}return}
- const b=e.target.closest('[data-del]');if(!b)return;if(window.__delT&&Date.now()-window.__delT<400)return;window.__delT=Date.now();
+ const b=e.target.closest('[data-del]');if(!b)return;window.__delL=window.__delL||{};if(Date.now()-(window.__delL[b.dataset.del]||0)<800)return;window.__delL[b.dataset.del]=Date.now();
  const old=(DAY.meals||[]).find(m=>m.id===b.dataset.del);if(editMeal?.id===b.dataset.del)editMeal=null;
  try{await removeMeal(k,b.dataset.del);if(old)toast('Đã xoá “'+old.name+'”','Hoàn tác',async()=>{const cur=await dayOf(k);await putDay(k,{...cur,meals:[...(cur.meals||[]),old].sort((a,b)=>toMin(a.at)-toMin(b.at))})})}catch(er){toast('⚠ Chưa xoá được: '+(er.code==='quota_exceeded'?'bộ nhớ đầy':(er.message||er.code)))}});
 $('fMeals').addEventListener('input',e=>{const t=e.target;if(t.dataset.enote&&editMeal){editMeal.note=t.value.trim();return}if(t.dataset.ename&&editMeal){const v=t.value.trim();if(v){editMeal.name=v;if(editMeal.items.length===1)editMeal.items[0].ten=v}return}if(t.dataset.ei==null||!editMeal)return;const i=+t.dataset.ei,x=editMeal.items[i];const nv=Math.min(9999,Math.max(0,Math.round(num(t.value,0))));if(t.dataset.ek==='kcal')scaleMac(x,nv,t.closest('.it'),'data-ek');else{x[t.dataset.ek]=nv;x.macSet=1}x.mul=null;
@@ -1978,7 +2841,7 @@ $('rDel').onclick=async()=>{if(!mcp)return;$('rDel').disabled=true;$('rSt').inne
 
 /* ================= ĐIỀU HƯỚNG & KHỞI ĐỘNG ================= */
 const VIEWS=['today','plan','machines','food','remind','profile','me'];
-function route(){const v0=location.hash.slice(1);const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
+function route(){try{const v0=(location.hash||'#today').slice(1);const T={profile:'Thông tin của tôi',remind:'Cài đặt',me:'Hồ sơ'};const hh=document.querySelector('.hd h1');if(hh)hh.textContent=T[v0]||'Gym support';document.body.dataset.view=v0}catch{}const v0=location.hash.slice(1);const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
  document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  const hm0=$('hdMe');if(hm0){if(['me','profile','remind'].includes(v))hm0.setAttribute('aria-current','page');else hm0.removeAttribute('aria-current')}
