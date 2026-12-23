@@ -986,7 +986,7 @@ const ymd = d => d.toISOString().slice(0, 10);
     await p.click('#sExport');
     await p.waitForFunction(() => __mock.dl.length > 0, null, { timeout: 8000 });
     const dl = await ev(p, () => __mock.dl[0]);
-    t.ok(dl.filename === 'gym-cua-toi-2026-12-21.json', 'tên file ' + dl.filename);
+    t.ok(dl.filename === 'gym-support-2026-12-21.json', 'tên file ' + dl.filename);
     let j = null; try { j = JSON.parse(dl.text); } catch (e) { }
     t.ok(j && j.profile.h === 177 && j.train.loads.leg_press === 40 && j.days['2026-12-20'], 'nội dung: ' + dl.text.slice(0, 150));
     await p.waitForTimeout(100);
