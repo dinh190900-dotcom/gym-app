@@ -61,6 +61,7 @@ const TR = p => ev(p, () => JSON.parse(JSON.stringify(gymDebug.TR)));
 const PP = p => ev(p, () => JSON.parse(JSON.stringify(gymDebug.P)));
 const hasLoad = (p, id) => ev(p, id => gymDebug.startLoad(id) > 0, id);
 const machineOf = (p, id) => ev(p, id => gymDebug.EX[id][1] || null, id);
+async function saveW(p) { await p.click('#wDone'); if (await p.$('[data-test=confirm-save]')) await p.click('#wDone'); }
 async function doSession(p, spec = {}) {
   const pl = await todayPlan(p); if (!pl) throw new Error('hôm nay không có buổi');
   const per = [];
@@ -74,7 +75,7 @@ async function doSession(p, spec = {}) {
     if (feel !== 'vua') await p.click(`[data-feel="${it.id}|${feel}"]`);
     per.push({ ...it, act: 'done', feel });
   }
-  await p.click('#wDone');
+  await saveW(p);
   await p.waitForSelector('#tFinish .note.ok', { timeout: 4000 });
   return { plan: pl, per };
 }
@@ -367,7 +368,7 @@ const ymd = d => d.toISOString().slice(0, 10);
     for (let i = 0; i < b.sets; i++) await p.click(`[data-set="${b.id}:${i}"]`);
     await p.check(`[data-pain="${b.id}"]`);
     await p.click('#tmSkip').catch(() => {});
-    await doSession(p, { leave: pl.items.filter(i => i !== a && i !== b).map(i => i.id).concat([a.id, b.id]) }).catch(async () => { await p.click('#wDone'); });
+    await doSession(p, { leave: pl.items.filter(i => i !== a && i !== b).map(i => i.id).concat([a.id, b.id]) }).catch(async () => { await saveW(p); });
     await p.waitForSelector('#tFinish .note.ok');
     let tr = await TR(p);
     t.ok(tr.loads[a.id] === a.kg && tr.miss[a.id] === 1, `hụt lần 1: kg ${a.kg}→${tr.loads[a.id]}, miss=${tr.miss[a.id]}`);
@@ -383,7 +384,7 @@ const ymd = d => d.toISOString().slice(0, 10);
       await p.click(`[data-det="${a2.id}"]`);
       for (let i = 0; i < a2.sets; i++) { await p.fill(`[data-rep="${a2.id}:${i}"]`, String(a2.reps[0] - 3)); await p.click(`[data-set="${a2.id}:${i}"]`); }
       await p.click('#tmSkip').catch(() => {});
-      await p.click('#wDone'); await p.waitForSelector('#tFinish .note.ok');
+      await saveW(p); await p.waitForSelector('#tFinish .note.ok');
       tr = await TR(p);
       t.ok(tr.loads[a.id] === Math.floor(a.kg * 0.9 / 5) * 5, `hụt 2 buổi: ${a.kg} → ${tr.loads[a.id]}`);
     }

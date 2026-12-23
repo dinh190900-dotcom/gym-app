@@ -209,6 +209,7 @@ td input{min-height:44px;padding:4px 6px;width:64px}
 .slot .fd{font-size:14px;margin-top:6px}
 /* chart */
 #qSearch,input[type=search]{min-height:44px;width:100%}
+.btn.warn{background:var(--warn);color:#1a1200}
 .chart{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:1px;align-items:end;height:180px;position:relative;margin:28px -10px 0;border-bottom:1.5px solid var(--line)}
 .chart button{border:0;background:none;padding:0 2px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;min-width:0}
 .chart button i{display:block;background:var(--shade);border-radius:5px 5px 0 0;min-height:2px}
@@ -1216,7 +1217,9 @@ document.addEventListener('click',e=>{
  const wk=t.closest('[data-wck]');if(wk){const c=wuCur();c.d[wk.dataset.wck]=!c.d[wk.dataset.wck];wuSave();wuSync();renderAll();return}
  if(t.id==='wSaveY'&&WIP){finishWorkout(WIP.date).then(()=>toast('✓ Đã lưu buổi tập tối qua'));return}
  if(t.id==='wDropY'){WIP=null;saveWip();renderAll();return}
- if(t.id==='wDone'){finishWorkout();return}
+ if(t.id==='wDone'){const s=todaySession();const left=s&&WIP?s.items.filter(it=>{const w=WIP.ex[it.id];return !w||(!w.st&&!(w.done||[]).some(Boolean))}).length:0;
+  if(left&&!(t.dataset.ok&&Date.now()-t.dataset.ok<6000)){t.dataset.ok=Date.now();t.textContent=`Còn ${left} bài chưa tích — bấm lần nữa để lưu`;t.classList.add('warn');t.setAttribute('data-test','confirm-save');setTimeout(()=>{if(document.body.contains(t)&&t.dataset.ok){delete t.dataset.ok;renderAll()}},6000);return}
+  finishWorkout();return}
  if(t.id==='wCardio'){const d0=today();TR.cardio=TR.cardio||{};TR.cardio[d0]=1;const ck=Object.keys(TR.cardio).sort();if(ck.length>200)ck.slice(0,ck.length-200).forEach(k=>delete TR.cardio[k]);const wd=wuCur().d;wd.cardio=true;wuSave();TR.sess=TR.sess||{};TR.sess[d0]={key:'CARDIO',n:0,done:0,skip:[],wu:{...wd}};const b0='Đã ghi buổi cardio hôm nay.',wk=['warm','cardio','cool'];TR.lastMsg={date:d0,lines:[b0+wuText(wk),'Cardio giúp tim phổi khoẻ và hồi phục tốt hơn cho buổi tạ sau.'],b0,wk};wuSync();renderAll();toast('Đã ghi buổi cardio','Hoàn tác',()=>{delete TR.cardio[d0];if(TR.sess?.[d0]?.key==='CARDIO')delete TR.sess[d0];TR.lastMsg=null;store.set('train',TR).catch(()=>{});renderAll()});return}
  if(t.id==='wHome'){const s=todaySession();P.homeOnce={date:today(),home:!(s&&s.home)};changed();return}
  const sb=t.closest('[data-set]');
@@ -1239,7 +1242,7 @@ function capNote(){const a=TR.capAdj||0;return a<0?`<p class="small" style="marg
 function nextWith(pat,from){const b=pd(from);for(let i=1;i<=14;i++){const d=new Date(b);d.setDate(b.getDate()+i);const s=weekPlan(ymd(d)).map[d.getDay()];if(s&&s.key!=='CARDIO'&&T[s.key]&&T[s.key][1].includes(pat))return{d,s}}return null}
 async function finishWorkout(dk){
  dk=typeof dk==='string'?dk:today();const isT=dk===today();const s=weekPlan(dk).map[pd(dk).getDay()];if(!s||!WIP||WIP.date!==dk)return;const ph=phaseInfo(dk);const lines=[];const d0=dk;
- const undoS=JSON.stringify({tr:{...TR,undo:undefined},gym:P.gym||null,wip:WIP,wu:wuCur()});
+ const undoS=JSON.stringify({tr:{...TR,undo:undefined},gym:P.gym||null,wip:WIP,wu:wuCur(),pp:{carry:P.carry??null,makeup:P.makeup??null,pain:P.pain??null,homeOnce:P.homeOnce??null,tmpSwap:P.tmpSwap??null}});
  TR.loads=TR.loads||{};TR.hist=TR.hist||{};TR.done=TR.done||{};TR.ok=TR.ok||{};TR.sess=TR.sess||{};
  const skipped=[],tooLong=[],busy=[],nom=[];let nDone=0;
  for(const it of s.items){const w=WIP.ex[it.id]||newW(it);const nm=EX[it.id][0];
@@ -1326,7 +1329,7 @@ $('sExport').onclick=async()=>{$('sSt').innerHTML='<span class="spin"></span> Đ
  try{await dl.save({filename:'gym-cua-toi-'+today()+'.json',data:new Blob([JSON.stringify(out,null,1)],{type:'application/json'})});$('sSt').textContent=`Đã tải file sao lưu (${Object.keys(out.days).length} ngày có nhật ký ăn).`}
  catch(e){$('sSt').textContent='Chưa tải được file'+(e?.code==='declined'||e?.code==='cancelled'?' (bạn đã huỷ).':': '+(e?.message||e?.code||''))}};
 async function undoSession(){const tk=today();
- if(TR.undo?.date===tk){const o=JSON.parse(TR.undo.s);TR={loads:{},miss:{},hist:{},done:{},...o.tr};delete TR.undo;P.gym=o.gym||undefined;if(!o.gym)delete P.gym;WIP=o.wip;saveWip();WU=o.wu;wuSave();changed()}
+ if(TR.undo?.date===tk){const o=JSON.parse(TR.undo.s);TR={loads:{},miss:{},hist:{},done:{},...o.tr};delete TR.undo;P.gym=o.gym||undefined;if(!o.gym)delete P.gym;if(o.pp)for(const [k,v] of Object.entries(o.pp)){if(v==null)delete P[k];else P[k]=v}WIP=o.wip;saveWip();WU=o.wu;wuSave();changed()}
  else if(TR.cardio?.[tk]){delete TR.cardio[tk];if(TR.sess?.[tk]?.key==='CARDIO')delete TR.sess[tk];TR.lastMsg=null}else return;
  try{await store.set('train',TR)}catch{}renderAll();toast('Đã mở lại buổi tập. Sửa xong bấm Lưu buổi tập.')}
 document.addEventListener('click',e=>{if(e.target.closest('#wUndo'))undoSession()});
